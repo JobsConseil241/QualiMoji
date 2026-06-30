@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, RefreshCw, Phone } from 'lucide-react';
-import { submitKioskFeedback, type KioskQuestion } from '@/services/kioskService';
+import { submitKioskFeedback } from '@/services/kioskService';
 import { queueFeedback } from '@/services/offlineStore';
 import { useKioskConfig } from '@/hooks/useKioskConfig';
 import { useInactivity } from '@/hooks/useInactivity';
@@ -20,7 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
-type Step = 'sentiment' | 'followup' | 'open_wizard' | 'contact' | 'thankyou';
+type Step = 'sentiment' | 'zone' | 'followup' | 'open_wizard' | 'contact' | 'thankyou';
 
 function KioskInner() {
   const { branchId } = useParams<{ branchId: string }>();
@@ -30,6 +30,7 @@ function KioskInner() {
   // Feedback flow state
   const [step, setStep] = useState<Step>('sentiment');
   const [selectedSentiment, setSelectedSentiment] = useState<string | null>(null);
+  const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
   const [freeText, setFreeText] = useState('');
   const [contactLastName, setContactLastName] = useState('');
@@ -62,6 +63,7 @@ function KioskInner() {
   const resetFlow = useCallback(() => {
     setStep('sentiment');
     setSelectedSentiment(null);
+    setSelectedZone(null);
     setSelectedOptions([]);
     setFreeText('');
     setOpenAnswers(null);
@@ -93,12 +95,9 @@ function KioskInner() {
   // Auto-reset delay
   const autoResetSeconds = config?.autoResetDelay ?? 8;
 
-  // Get current question config
-  const currentQuestion: KioskQuestion | undefined = config?.questions.find(q => q.sentiment === selectedSentiment);
-
   // Navigate steps with direction tracking
   const goToStep = useCallback((newStep: Step) => {
-    const order: Step[] = ['sentiment', 'followup', 'open_wizard', 'contact', 'thankyou'];
+    const order: Step[] = ['sentiment', 'zone', 'followup', 'open_wizard', 'contact', 'thankyou'];
     const currentIdx = order.indexOf(step);
     const newIdx = order.indexOf(newStep);
     setDirection(newIdx >= currentIdx ? 'forward' : 'backward');
@@ -119,8 +118,31 @@ function KioskInner() {
     setFreeText('');
     setOpenAnswers(null);
     const mode = (config as any)?.questionnaireMode ?? 'quadrimoji';
-    goToStep(mode === 'open' ? 'open_wizard' : 'followup');
+    if (mode === 'open') {
+      goToStep('open_wizard');
+    } else {
+      const zones = (config as any)?.zones ?? [];
+      goToStep(zones.length > 0 ? 'zone' : 'followup');
+    }
   };
+
+  // Handle zone selection (étape 2)
+  const handleZone = (zoneKey: string) => {
+    setSelectedZone(zoneKey);
+    setSelectedOptions([]);
+    setFreeText('');
+    goToStep('followup');
+  };
+
+  // Zone courante + signe de l'émoji → options de relance
+  const isPositiveSentiment = selectedSentiment === 'very_happy' || selectedSentiment === 'happy';
+  const currentZone = ((config as any)?.zones ?? []).find((z: any) => z.key === selectedZone);
+  const zoneFollowUpQuestion = isPositiveSentiment
+    ? 'Qu\'avez-vous le plus apprécié ?'
+    : 'Qu\'est-ce qui n\'a pas été ?';
+  const zoneFollowUpOptions: string[] = currentZone
+    ? (isPositiveSentiment ? currentZone.positiveOptions : currentZone.negativeOptions)
+    : [];
 
   // Toggle option
   const toggleOption = (label: string) => {
@@ -140,10 +162,12 @@ function KioskInner() {
     const feedbackPayload = {
       branchId,
       sentiment: selectedSentiment,
+      zoneArea: selectedZone ?? undefined,
       followUpResponses: mode === 'open'
         ? (openAnswersOverride ?? openAnswers)
         : {
-            question: currentQuestion?.question,
+            zone: selectedZone,
+            question: zoneFollowUpQuestion,
             selectedOptions,
             freeText: freeText || undefined,
           },
@@ -318,60 +342,64 @@ function KioskInner() {
             </div>
           )}
 
+          {step === 'zone' && (
+            <div className="flex flex-col items-center justify-center gap-8 px-6">
+              <h2 className="text-3xl font-semibold text-center text-gray-800">
+                Quel espace concerne votre avis ?
+              </h2>
+              <div className="grid grid-cols-2 gap-4 w-full max-w-2xl">
+                {((config as any)?.zones ?? []).map((z: any) => (
+                  <Button
+                    key={z.key}
+                    onClick={() => handleZone(z.key)}
+                    className="h-20 text-lg rounded-2xl"
+                    variant="outline"
+                  >
+                    {z.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {step === 'followup' && (
             <div className="w-full max-w-xl mx-auto text-center space-y-6">
-              {currentQuestion ? (
-                <>
-                  <div>
-                    <span className="text-5xl mb-3 block">{currentQuestion.emoji}</span>
-                    <h2 className="text-2xl font-display font-bold mb-1">{currentQuestion.question}</h2>
-                    <p className="text-sm text-muted-foreground">Sélectionnez une ou plusieurs réponses</p>
-                  </div>
+              <div>
+                <h2 className="text-2xl font-display font-bold mb-1">{zoneFollowUpQuestion}</h2>
+                <p className="text-sm text-muted-foreground">Sélectionnez une ou plusieurs réponses</p>
+              </div>
 
-                  <div className="flex flex-wrap justify-center gap-3">
-                    {currentQuestion.options.map(opt => (
-                      <button
-                        key={opt.id}
-                        onClick={() => { haptic(); toggleOption(opt.label); }}
-                        className={cn(
-                          'kiosk-option-chip',
-                          selectedOptions.includes(opt.label)
-                            ? 'kiosk-option-chip--selected'
-                            : 'kiosk-option-chip--unselected'
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
+              <div className="flex flex-wrap gap-3 justify-center">
+                {zoneFollowUpOptions.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => toggleOption(option)}
+                    className={cn(
+                      'px-5 py-3 rounded-full border text-lg transition',
+                      selectedOptions.includes(option)
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-white text-gray-700 border-gray-300'
+                    )}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
 
-                  {currentQuestion.allowFreeText && (
-                    <Textarea
-                      value={freeText}
-                      onChange={e => setFreeText(e.target.value)}
-                      placeholder="Autre commentaire (optionnel)…"
-                      className="text-base resize-none"
-                      rows={3}
-                    />
-                  )}
-                </>
-              ) : (
-                <div>
-                  <h2 className="text-2xl font-display font-bold mb-1">Merci pour votre retour !</h2>
-                  <p className="text-sm text-muted-foreground">Souhaitez-vous ajouter un commentaire ?</p>
-                  <Textarea
-                    value={freeText}
-                    onChange={e => setFreeText(e.target.value)}
-                    placeholder="Votre commentaire (optionnel)…"
-                    className="text-base resize-none mt-4"
-                    rows={3}
-                  />
-                </div>
+              {currentZone?.allowFreeText !== false && (
+                <Textarea
+                  value={freeText}
+                  onChange={e => setFreeText(e.target.value)}
+                  placeholder="Autre commentaire (optionnel)…"
+                  className="text-base resize-none"
+                  rows={3}
+                />
               )}
 
               <div className="flex flex-col items-center gap-3 pt-2">
                 <div className="flex gap-3 justify-center">
-                  <Button variant="outline" size="lg" onClick={() => { haptic(); goToStep('sentiment'); }}>
+                  <Button variant="outline" size="lg" onClick={() => { haptic(); goToStep(selectedZone !== null ? 'zone' : 'sentiment'); }}>
                     ← Retour
                   </Button>
                   <Button size="lg" onClick={() => { haptic(); handleSubmitFeedback(); }} disabled={submitting} className="px-8">
