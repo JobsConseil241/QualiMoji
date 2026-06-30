@@ -120,13 +120,13 @@ Question affichée à l'étape 3 :
 
 ---
 
-## ❓ Points à trancher en phase de plan
+## ✅ Décisions arrêtées (validées)
 
-- [ ] Zone (étape 2) = `Department` réutilisé, ou nouvel enum `zone_area` spécifique aéroport ?
-- [ ] Mécanisme i18n FR/EN : libellés en base (par langue) vs. fichiers de traduction.
-- [ ] Délai d'auto-reset par défaut (ex. 20 s) — configurable par borne ?
-- [ ] Sélection unique stricte, ou bouton « Ajouter un autre avis » réservé pour plus tard (YAGNI pour le MVP).
-- [ ] Les coordonnées (étape 4) ne sont-elles proposées que sur émoji négatif (recontact réclamation) ou systématiquement ?
+- **Zone (étape 2)** = **réutilisation du modèle `Department` existant** (1 Department par cas d'usage, rattaché à l'agence GSEZ Airport). Pas de nouvel enum.
+- **i18n FR/EN** = **fichiers de traduction** Laravel (`lang/fr/`, `lang/en/`), pas de libellés en base.
+- **Délai d'auto-reset** = **5 secondes** d'inactivité (configurable par borne, défaut 5 s).
+- **Coordonnées (étape 4)** = **toujours proposées**, quel que soit l'émoji.
+- **Sélection unique stricte** au MVP — bouton « Ajouter un autre avis » écarté (YAGNI).
 
 ---
 
