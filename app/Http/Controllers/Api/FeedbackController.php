@@ -52,6 +52,7 @@ class FeedbackController extends Controller
         $validated = $request->validate([
             'branch_id' => 'required|uuid|exists:branches,id',
             'sentiment' => 'required|string|in:very_happy,happy,neutral,unhappy,very_unhappy',
+            'zone_area' => 'nullable|string|max:50',
             'follow_up_responses' => 'nullable|array',
             'customer_name' => 'nullable|string|max:255',
             'customer_email' => 'nullable|email|max:255',
