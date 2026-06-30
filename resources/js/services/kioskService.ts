@@ -18,6 +18,14 @@ export async function fetchKioskConfig(branchId: string) {
     const branch = data.branch ?? {};
     const questionConfigs = data.question_configs ?? [];
     const openQuestions = data.open_questions ?? [];
+    const rawZones = data.zones ?? [];
+    const zones = rawZones.map((z: any) => ({
+        key: z.key,
+        label: z.label,
+        negativeOptions: Array.isArray(z.negative_options) ? z.negative_options : [],
+        positiveOptions: Array.isArray(z.positive_options) ? z.positive_options : [],
+        allowFreeText: z.allow_free_text ?? true,
+    }));
     const questionnaireMode = data.questionnaire_mode ?? 'quadrimoji';
 
     const DEFAULT_SENTIMENTS: KioskQuestion[] = [
@@ -86,6 +94,7 @@ export async function fetchKioskConfig(branchId: string) {
         },
         questionnaireMode,
         openQuestions,
+        zones,
     };
 
     return {
@@ -99,6 +108,7 @@ export async function fetchKioskConfig(branchId: string) {
 export async function submitKioskFeedback(feedback: {
     branchId: string;
     sentiment: string;
+    zoneArea?: string;
     followUpResponses?: any;
     customerName?: string;
     customerEmail?: string;
@@ -108,6 +118,7 @@ export async function submitKioskFeedback(feedback: {
     const { data } = await api.post('/kiosk/feedback', {
         branch_id: feedback.branchId,
         sentiment: feedback.sentiment,
+        zone_area: feedback.zoneArea,
         follow_up_responses: feedback.followUpResponses,
         customer_name: feedback.customerName,
         customer_email: feedback.customerEmail,

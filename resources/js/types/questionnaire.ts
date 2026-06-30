@@ -36,3 +36,11 @@ export interface OpenAnswer {
   answer: string | number | string[] | null;
   other_texts?: Record<string, string>;
 }
+
+export interface Zone {
+  key: string;
+  label: string;
+  negativeOptions: string[];
+  positiveOptions: string[];
+  allowFreeText: boolean;
+}
