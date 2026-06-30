@@ -16,7 +16,15 @@ class GsezAirportSeeder extends Seeder
     {
         $org = Organization::firstOrCreate(
             ['name' => 'GSEZ'],
-            ['questionnaire_mode' => 'quadrimoji']
+            [
+                'questionnaire_mode' => 'quadrimoji',
+                // Branding GSEZ (Phase 0). Couleur primaire approximative du logo
+                // (vert GSEZ) — ajustable. Déposer le logo à public/images/gsez-logo.png.
+                'primary_color' => '#3DA935',
+                'logo_url' => '/images/gsez-logo.png',
+                'kiosk_show_org_name' => true,
+                'kiosk_show_branch_name' => true,
+            ]
         );
 
         Branch::firstOrCreate(
