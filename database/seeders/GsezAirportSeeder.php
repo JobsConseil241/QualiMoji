@@ -18,9 +18,9 @@ class GsezAirportSeeder extends Seeder
             ['name' => 'GSEZ'],
             [
                 'questionnaire_mode' => 'quadrimoji',
-                // Branding GSEZ (Phase 0). Couleur primaire approximative du logo
-                // (vert GSEZ) — ajustable. Déposer le logo à public/images/gsez-logo.png.
-                'primary_color' => '#3DA935',
+                // Branding GSEZ (Phase 0). Vert exact du logo GSEZ (#009B3E).
+                // Logo à public/images/gsez-logo.png. (Bleu logo : #2E2874.)
+                'primary_color' => '#009B3E',
                 'logo_url' => '/images/gsez-logo.png',
                 'kiosk_show_org_name' => true,
                 'kiosk_show_branch_name' => true,

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2, RefreshCw, Phone } from 'lucide-react';
+import { Loader2, RefreshCw, Phone, Shield, Luggage, Navigation, Sparkles, Crown, ShoppingBag, Plane, Tag } from 'lucide-react';
 import { submitKioskFeedback, type KioskQuestion } from '@/services/kioskService';
 import { queueFeedback } from '@/services/offlineStore';
 import { useKioskConfig } from '@/hooks/useKioskConfig';
@@ -21,6 +21,41 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
 type Step = 'sentiment' | 'zone' | 'followup' | 'open_wizard' | 'contact' | 'thankyou';
+
+// Icône par zone (clé) pour l'étape de choix de zone. Fallback: Tag.
+const ZONE_ICONS: Record<string, typeof Shield> = {
+  security: Shield,
+  baggage: Luggage,
+  welcome: Navigation,
+  cleanliness: Sparkles,
+  vip_lounge: Crown,
+  shops: ShoppingBag,
+  overall: Plane,
+};
+
+// Convertit un hex (#RRGGBB) en composantes HSL "h s% l%" pour la variable CSS --primary.
+function hexToHslVar(hex: string): string | null {
+  const m = hex.replace('#', '').match(/^([0-9a-fA-F]{6})$/);
+  if (!m) return null;
+  const int = parseInt(m[1], 16);
+  const r = ((int >> 16) & 255) / 255;
+  const g = ((int >> 8) & 255) / 255;
+  const b = (int & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0;
+  let s = 0;
+  if (d !== 0) {
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return `${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+}
 
 function KioskInner() {
   const { branchId } = useParams<{ branchId: string }>();
@@ -58,6 +93,27 @@ function KioskInner() {
       if (wasDark) root.classList.add('dark');
     };
   }, []);
+
+  // Applique la couleur primaire de l'organisation (branding) à l'accent du thème
+  // (--primary / --ring) pour que les chips sélectionnés, le bouton « Envoyer », etc.
+  // utilisent la couleur de marque au lieu du bleu par défaut du thème.
+  useEffect(() => {
+    const color = (config as any)?.branding?.primaryColor as string | undefined;
+    const hsl = color ? hexToHslVar(color) : null;
+    if (!hsl) return;
+    const root = document.documentElement;
+    const prevPrimary = root.style.getPropertyValue('--primary');
+    const prevFg = root.style.getPropertyValue('--primary-foreground');
+    const prevRing = root.style.getPropertyValue('--ring');
+    root.style.setProperty('--primary', hsl);
+    root.style.setProperty('--primary-foreground', '0 0% 100%');
+    root.style.setProperty('--ring', hsl);
+    return () => {
+      root.style.setProperty('--primary', prevPrimary);
+      root.style.setProperty('--primary-foreground', prevFg);
+      root.style.setProperty('--ring', prevRing);
+    };
+  }, [config]);
 
   // Reset flow
   const resetFlow = useCallback(() => {
@@ -352,16 +408,20 @@ function KioskInner() {
                 Quel espace concerne votre avis ?
               </h2>
               <div className="grid grid-cols-2 gap-4 w-full max-w-2xl">
-                {((config as any)?.zones ?? []).map((z: any) => (
-                  <Button
-                    key={z.key}
-                    onClick={() => handleZone(z.key)}
-                    className="h-20 text-lg rounded-2xl"
-                    variant="outline"
-                  >
-                    {z.label}
-                  </Button>
-                ))}
+                {((config as any)?.zones ?? []).map((z: any) => {
+                  const Icon = ZONE_ICONS[z.key] ?? Tag;
+                  return (
+                    <Button
+                      key={z.key}
+                      onClick={() => handleZone(z.key)}
+                      className="h-24 text-lg rounded-2xl flex flex-col items-center justify-center gap-2"
+                      variant="outline"
+                    >
+                      <Icon className="w-7 h-7" />
+                      <span>{z.label}</span>
+                    </Button>
+                  );
+                })}
               </div>
             </div>
           )}
