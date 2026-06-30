@@ -19,7 +19,7 @@ class GsezAirportSeeder extends Seeder
             ['questionnaire_mode' => 'quadrimoji']
         );
 
-        $branch = Branch::firstOrCreate(
+        Branch::firstOrCreate(
             ['organization_id' => $org->id, 'name' => 'GSEZ Airport'],
             ['is_active' => true, 'questionnaire_mode' => null, 'city' => 'Libreville']
         );

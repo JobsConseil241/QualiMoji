@@ -31,6 +31,7 @@ export async function syncPendingFeedbacks(): Promise<{
                 branch_id: f.payload.branchId,
                 sentiment: f.payload.sentiment,
                 follow_up_responses: f.payload.followUpResponses || {},
+                zone_area: f.payload.zoneArea ?? null,
                 customer_name: f.payload.customerName || null,
                 customer_email: f.payload.customerEmail || null,
                 customer_phone: f.payload.customerPhone || null,

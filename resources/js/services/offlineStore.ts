@@ -7,6 +7,7 @@ export interface FeedbackPayload {
   branchId: string;
   sentiment: string;
   followUpResponses: any;
+  zoneArea?: string;
   customerName?: string;
   customerEmail?: string;
   customerPhone?: string;

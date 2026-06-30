@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\KioskConfig;
 use App\Models\Organization;
+use App\Models\QuestionConfig;
 use App\Models\ZoneConfig;
 use Database\Seeders\GsezAirportSeeder;
 use Tests\TestCase;
@@ -25,6 +26,7 @@ class GsezAirportSeederTest extends TestCase
         $this->assertTrue(
             ZoneConfig::where('organization_id', $org->id)->where('key', 'security')->exists()
         );
+        $this->assertSame(4, QuestionConfig::where('organization_id', $org->id)->count());
 
         $kiosk = KioskConfig::where('organization_id', $org->id)->whereNull('branch_id')->first();
         $this->assertNotNull($kiosk);

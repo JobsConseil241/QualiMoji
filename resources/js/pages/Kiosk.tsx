@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, RefreshCw, Phone } from 'lucide-react';
-import { submitKioskFeedback } from '@/services/kioskService';
+import { submitKioskFeedback, type KioskQuestion } from '@/services/kioskService';
 import { queueFeedback } from '@/services/offlineStore';
 import { useKioskConfig } from '@/hooks/useKioskConfig';
 import { useInactivity } from '@/hooks/useInactivity';
@@ -95,6 +95,9 @@ function KioskInner() {
   // Auto-reset delay
   const autoResetSeconds = config?.autoResetDelay ?? 8;
 
+  // Get current question config (per-sentiment, used for legacy/non-zone follow-up)
+  const currentQuestion: KioskQuestion | undefined = config?.questions.find(q => q.sentiment === selectedSentiment);
+
   // Navigate steps with direction tracking
   const goToStep = useCallback((newStep: Step) => {
     const order: Step[] = ['sentiment', 'zone', 'followup', 'open_wizard', 'contact', 'thankyou'];
@@ -131,6 +134,7 @@ function KioskInner() {
     setSelectedZone(zoneKey);
     setSelectedOptions([]);
     setFreeText('');
+    haptic();
     goToStep('followup');
   };
 
@@ -364,37 +368,95 @@ function KioskInner() {
 
           {step === 'followup' && (
             <div className="w-full max-w-xl mx-auto text-center space-y-6">
-              <div>
-                <h2 className="text-2xl font-display font-bold mb-1">{zoneFollowUpQuestion}</h2>
-                <p className="text-sm text-muted-foreground">Sélectionnez une ou plusieurs réponses</p>
-              </div>
-
-              <div className="flex flex-wrap gap-3 justify-center">
-                {zoneFollowUpOptions.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => toggleOption(option)}
-                    className={cn(
-                      'px-5 py-3 rounded-full border text-lg transition',
-                      selectedOptions.includes(option)
-                        ? 'bg-primary text-white border-primary'
-                        : 'bg-white text-gray-700 border-gray-300'
+              {selectedZone !== null ? (
+                // ZONE path — per-zone follow-up (GSEZ / zones configured)
+                <>
+                  <div>
+                    <h2 className="text-2xl font-display font-bold mb-1">{zoneFollowUpQuestion}</h2>
+                    {zoneFollowUpOptions.length > 0 && (
+                      <p className="text-sm text-muted-foreground">Sélectionnez une ou plusieurs réponses</p>
                     )}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
+                  </div>
 
-              {currentZone?.allowFreeText !== false && (
-                <Textarea
-                  value={freeText}
-                  onChange={e => setFreeText(e.target.value)}
-                  placeholder="Autre commentaire (optionnel)…"
-                  className="text-base resize-none"
-                  rows={3}
-                />
+                  <div className="flex flex-wrap gap-3 justify-center">
+                    {zoneFollowUpOptions.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => { haptic(); toggleOption(option); }}
+                        className={cn(
+                          'px-5 py-3 rounded-full border text-lg transition',
+                          selectedOptions.includes(option)
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-white text-gray-700 border-gray-300'
+                        )}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+
+                  {currentZone?.allowFreeText !== false && (
+                    <Textarea
+                      value={freeText}
+                      onChange={e => setFreeText(e.target.value)}
+                      placeholder="Autre commentaire (optionnel)…"
+                      className="text-base resize-none"
+                      rows={3}
+                    />
+                  )}
+                </>
+              ) : currentQuestion ? (
+                // LEGACY path — per-sentiment follow-up (no zones configured)
+                <>
+                  <div>
+                    <span className="text-5xl mb-3 block">{currentQuestion.emoji}</span>
+                    <h2 className="text-2xl font-display font-bold mb-1">{currentQuestion.question}</h2>
+                    {currentQuestion.options.length > 0 && (
+                      <p className="text-sm text-muted-foreground">Sélectionnez une ou plusieurs réponses</p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap justify-center gap-3">
+                    {currentQuestion.options.map(opt => (
+                      <button
+                        key={opt.id}
+                        onClick={() => { haptic(); toggleOption(opt.label); }}
+                        className={cn(
+                          'kiosk-option-chip',
+                          selectedOptions.includes(opt.label)
+                            ? 'kiosk-option-chip--selected'
+                            : 'kiosk-option-chip--unselected'
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {currentQuestion.allowFreeText && (
+                    <Textarea
+                      value={freeText}
+                      onChange={e => setFreeText(e.target.value)}
+                      placeholder="Autre commentaire (optionnel)…"
+                      className="text-base resize-none"
+                      rows={3}
+                    />
+                  )}
+                </>
+              ) : (
+                // LEGACY path — no question config found for this sentiment
+                <div>
+                  <h2 className="text-2xl font-display font-bold mb-1">Merci pour votre retour !</h2>
+                  <p className="text-sm text-muted-foreground">Souhaitez-vous ajouter un commentaire ?</p>
+                  <Textarea
+                    value={freeText}
+                    onChange={e => setFreeText(e.target.value)}
+                    placeholder="Votre commentaire (optionnel)…"
+                    className="text-base resize-none mt-4"
+                    rows={3}
+                  />
+                </div>
               )}
 
               <div className="flex flex-col items-center gap-3 pt-2">
