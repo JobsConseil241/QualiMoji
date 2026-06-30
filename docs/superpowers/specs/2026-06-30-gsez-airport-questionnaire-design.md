@@ -99,15 +99,17 @@ Question affichée à l'étape 3 :
 
 ---
 
-## 🔌 Mapping sur le modèle QualiMoji existant
+## 🔌 Mapping sur le modèle QualiMoji existant (corrigé après audit du code)
 
-- **Organisation** : GSEZ → **Agence** : GSEZ Airport
-- **Zone (étape 2)** : correspond à une **direction/Department** (ou à un champ de catégorisation du feedback `zone_area`). À trancher en phase de plan : réutiliser `Department` vs. ajouter un enum dédié à l'aéroport.
-- **Émoji global (étape 1)** : `sentiment` du feedback (4 niveaux déjà supportés).
-- **Précision (étape 3)** : `follow_up_responses` (déjà existant, alimenté par zone/signe).
-- **Coordonnées (étape 4)** : champs client optionnels du feedback (nom / téléphone / email déjà présents).
-- **Wizard** : s'appuie sur le mode wizard de la borne (`wizard_intro_messages` sur `kiosk_configs`).
-- **Bilingue** : à ajouter — libellés FR/EN par question/zone/irritant (mécanisme i18n à définir au plan).
+> **Audit du 2026-06-30 :** `Department`/`Campaign` n'existent **pas** dans le code (le doc `BRAINSTORM_CAMPAGNES.md` est resté à l'état de brainstorm). En revanche, le **mode `quadrimoji` existant fournit déjà** : sélection d'émoji → question de relance (options + texte libre) → coordonnées → écran de remerciement → **auto-reset**. Soit les étapes 1, 3, 4 et le « rembobine ». Le seul ajout réel est l'**étape 2 (choix de zone)** et le fait que les options de relance dépendent de la zone.
+
+- **Organisation** : GSEZ → **Agence/Branch** : GSEZ Airport (le kiosque est identifié par `branchId`).
+- **Émoji global (étape 1)** : `sentiment` du feedback. 5 clés en base (`very_happy, happy, neutral, unhappy, very_unhappy`) ; le quadrimoji n'affiche que les **4** non-neutres.
+- **Zone (étape 2)** : **NOUVEAU**. Champ `zone_area` (string) sur `feedbacks` + table de config `zone_configs` (org/branch, comme `open_questions`) listant les 7 zones et leurs options.
+- **Précision (étape 3)** : `follow_up_responses` (JSON `{question, selectedOptions, freeText}`), mais options issues de la **zone choisie × signe de l'émoji** (négatif → irritants, positif → points forts).
+- **Coordonnées (étape 4)** : flux existant en 2 temps — `POST /kiosk/feedback` puis `PUT /kiosk/feedback/{id}/contact` (nom / genre / email / téléphone).
+- **Auto-reset** : déjà présent sur l'écran de remerciement ; à régler sur **5 s**.
+- **Bilingue FR/EN** : **reporté en phase 2** (aucune i18n n'existe ; tout le texte du kiosque est en français en dur). Le MVP reste **français**.
 
 ---
 
@@ -122,8 +124,8 @@ Question affichée à l'étape 3 :
 
 ## ✅ Décisions arrêtées (validées)
 
-- **Zone (étape 2)** = **réutilisation du modèle `Department` existant** (1 Department par cas d'usage, rattaché à l'agence GSEZ Airport). Pas de nouvel enum.
-- **i18n FR/EN** = **fichiers de traduction** Laravel (`lang/fr/`, `lang/en/`), pas de libellés en base.
+- **Zone (étape 2)** = **champ léger `zone_area`** sur `feedbacks` + table `zone_configs` (org/branch) pour la liste des 7 zones et leurs options. **Pas** de `Department` (inexistant dans le code).
+- **i18n FR/EN** = **reportée en phase 2**. Le MVP est **en français** (comme l'app actuelle).
 - **Délai d'auto-reset** = **5 secondes** d'inactivité (configurable par borne, défaut 5 s).
 - **Coordonnées (étape 4)** = **toujours proposées**, quel que soit l'émoji.
 - **Sélection unique stricte** au MVP — bouton « Ajouter un autre avis » écarté (YAGNI).
