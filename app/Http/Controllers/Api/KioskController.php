@@ -9,6 +9,7 @@ use App\Models\OpenQuestion;
 use App\Models\QuestionConfig;
 use App\Models\Feedback;
 use App\Models\Organization;
+use App\Models\ZoneConfig;
 use App\Jobs\SendCustomerWhatsApp;
 use Illuminate\Http\Request;
 
@@ -49,6 +50,16 @@ class KioskController extends Controller
         $branchHasSentiments = QuestionConfig::where('branch_id', $branchId)->exists();
         $response['question_configs'] = QuestionConfig::query()
             ->when($branchHasSentiments,
+                fn ($q) => $q->where('branch_id', $branchId),
+                fn ($q) => $q->where('organization_id', $org->id)->whereNull('branch_id')
+            )
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
+        $branchHasZones = ZoneConfig::where('branch_id', $branchId)->exists();
+        $response['zones'] = ZoneConfig::query()
+            ->when($branchHasZones,
                 fn ($q) => $q->where('branch_id', $branchId),
                 fn ($q) => $q->where('organization_id', $org->id)->whereNull('branch_id')
             )
