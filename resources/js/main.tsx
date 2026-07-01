@@ -2,10 +2,8 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import '../css/app.css';
 
-// Initialize theme from localStorage before render to prevent flash
-const stored = localStorage.getItem('theme');
-if (stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    document.documentElement.classList.add('dark');
-}
+// Dark mode désactivé — GSEZ est en thème clair uniquement.
+document.documentElement.classList.remove('dark');
+localStorage.setItem('theme', 'light');
 
 createRoot(document.getElementById('root')!).render(<App />);
