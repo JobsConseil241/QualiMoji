@@ -7,6 +7,7 @@ use App\Models\KioskConfig;
 use App\Models\Organization;
 use App\Models\QuestionConfig;
 use App\Models\User;
+use App\Models\UserRole;
 use App\Models\ZoneConfig;
 use Illuminate\Database\Seeder;
 
@@ -36,6 +37,9 @@ class GsezAirportSeeder extends Seeder
             ['email' => 'admin@gsez.local'],
             ['name' => 'GSEZ Admin', 'password' => bcrypt('change-me-now'), 'organization_id' => $org->id]
         );
+
+        // Rôle admin (sinon ProtectedRoute bloque le panneau après login).
+        UserRole::updateOrCreate(['user_id' => $admin->id], ['role' => 'admin']);
 
         KioskConfig::firstOrCreate(
             ['organization_id' => $org->id, 'branch_id' => null],
