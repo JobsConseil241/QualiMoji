@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2, RefreshCw, Phone, Shield, Luggage, Navigation, Sparkles, Crown, ShoppingBag, Plane, Tag } from 'lucide-react';
+import { Loader2, RefreshCw, Phone, Shield, Luggage, Navigation, Sparkles, Crown, ShoppingBag, Plane, Tag, ChevronRight } from 'lucide-react';
 import { submitKioskFeedback, type KioskQuestion } from '@/services/kioskService';
 import { queueFeedback } from '@/services/offlineStore';
 import { useKioskConfig } from '@/hooks/useKioskConfig';
@@ -403,23 +403,39 @@ function KioskInner() {
           )}
 
           {step === 'zone' && (
-            <div className="flex flex-col items-center justify-center gap-8 px-6">
-              <h2 className="text-3xl font-semibold text-center text-gray-800">
-                Quel espace concerne votre avis ?
-              </h2>
-              <div className="grid grid-cols-2 gap-4 w-full max-w-2xl">
-                {((config as any)?.zones ?? []).map((z: any) => {
+            <div className="flex flex-col items-center gap-10 px-6 w-full">
+              <div className="text-center space-y-2">
+                <h2 className="text-4xl font-display font-bold text-foreground">
+                  Quel espace concerne votre avis ?
+                </h2>
+                <p className="text-lg text-muted-foreground">
+                  Touchez l'espace que vous souhaitez évaluer
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-4 w-full max-w-3xl">
+                {((config as any)?.zones ?? []).map((z: any, i: number) => {
                   const Icon = ZONE_ICONS[z.key] ?? Tag;
+                  const zonesArr = (config as any)?.zones ?? [];
+                  const isLast = i === zonesArr.length - 1 && zonesArr.length % 2 === 1;
                   return (
-                    <Button
+                    <button
                       key={z.key}
-                      onClick={() => handleZone(z.key)}
-                      className="h-20 text-lg rounded-full border-2 border-primary bg-background text-foreground hover:bg-primary/5 flex flex-col items-center justify-center gap-2"
-                      variant="outline"
+                      type="button"
+                      onClick={() => { haptic(); handleZone(z.key); }}
+                      className={cn(
+                        'group relative flex items-center gap-5 rounded-2xl border border-border bg-card px-6 py-5 text-left shadow-sm transition-all duration-200',
+                        'hover:border-primary hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98]',
+                        isLast && 'col-span-2'
+                      )}
                     >
-                      <Icon className="w-7 h-7 text-primary" />
-                      <span>{z.label}</span>
-                    </Button>
+                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-white">
+                        <Icon className="h-8 w-8" />
+                      </span>
+                      <span className="flex-1 text-2xl font-semibold text-foreground">
+                        {z.label}
+                      </span>
+                      <ChevronRight className="h-6 w-6 shrink-0 text-muted-foreground/40 transition-all duration-200 group-hover:translate-x-1 group-hover:text-primary" />
+                    </button>
                   );
                 })}
               </div>
