@@ -414,10 +414,10 @@ function KioskInner() {
                     <Button
                       key={z.key}
                       onClick={() => handleZone(z.key)}
-                      className="h-24 text-lg rounded-2xl flex flex-col items-center justify-center gap-2"
+                      className="h-20 text-lg rounded-full border-2 border-primary bg-background text-foreground hover:bg-primary/5 flex flex-col items-center justify-center gap-2"
                       variant="outline"
                     >
-                      <Icon className="w-7 h-7" />
+                      <Icon className="w-7 h-7 text-primary" />
                       <span>{z.label}</span>
                     </Button>
                   );
