@@ -40,6 +40,7 @@ export interface OpenAnswer {
 export interface Zone {
   key: string;
   label: string;
+  icon?: string | null;
   negativeOptions: string[];
   positiveOptions: string[];
   allowFreeText: boolean;

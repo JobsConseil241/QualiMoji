@@ -22,6 +22,7 @@ export async function fetchKioskConfig(branchId: string) {
     const zones = rawZones.map((z: any) => ({
         key: z.key,
         label: z.label,
+        icon: z.icon ?? null,
         negativeOptions: Array.isArray(z.negative_options) ? z.negative_options : [],
         positiveOptions: Array.isArray(z.positive_options) ? z.positive_options : [],
         allowFreeText: z.allow_free_text ?? true,

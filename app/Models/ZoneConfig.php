@@ -14,6 +14,7 @@ class ZoneConfig extends Model
         'branch_id',
         'key',
         'label',
+        'icon',
         'negative_options',
         'positive_options',
         'allow_free_text',

@@ -6,17 +6,55 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useToast } from '@/hooks/use-toast';
+import { getZoneIcon, ZONE_ICON_NAMES, ZONE_ICON_MAP } from '@/lib/zoneIcons';
+import { cn } from '@/lib/utils';
 import api from '@/lib/api';
 
 interface ZoneRow {
   id?: string;
   key: string;
   label: string;
+  icon: string | null;
   negative_options: string[];
   positive_options: string[];
   allow_free_text: boolean;
   is_active: boolean;
+}
+
+function IconPicker({ value, onSelect }: { value: string | null; onSelect: (name: string) => void }) {
+  const Current = getZoneIcon(value);
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="icon" className="shrink-0" aria-label="Choisir une icône">
+          <Current className="h-5 w-5 text-primary" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 p-2">
+        <div className="grid grid-cols-6 gap-1">
+          {ZONE_ICON_NAMES.map((name) => {
+            const Icon = ZONE_ICON_MAP[name];
+            return (
+              <button
+                key={name}
+                type="button"
+                title={name}
+                onClick={() => onSelect(name)}
+                className={cn(
+                  'flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent',
+                  value === name && 'bg-primary/10 ring-1 ring-primary'
+                )}
+              >
+                <Icon className="h-5 w-5" />
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 function slugify(label: string): string {
@@ -46,6 +84,7 @@ export default function ZoneConfigEditor() {
           id: z.id,
           key: z.key,
           label: z.label,
+          icon: z.icon ?? null,
           negative_options: Array.isArray(z.negative_options) ? z.negative_options : [],
           positive_options: Array.isArray(z.positive_options) ? z.positive_options : [],
           allow_free_text: z.allow_free_text ?? true,
@@ -67,7 +106,7 @@ export default function ZoneConfigEditor() {
   const addZone = () => {
     setZones((prev) => [
       ...prev,
-      { key: '', label: '', negative_options: [], positive_options: [], allow_free_text: true, is_active: true },
+      { key: '', label: '', icon: null, negative_options: [], positive_options: [], allow_free_text: true, is_active: true },
     ]);
   };
 
@@ -79,6 +118,7 @@ export default function ZoneConfigEditor() {
     const configs = zones.map((z, i) => ({
       key: z.key || slugify(z.label),
       label: z.label,
+      icon: z.icon,
       negative_options: z.negative_options,
       positive_options: z.positive_options,
       allow_free_text: z.allow_free_text,
@@ -138,6 +178,7 @@ export default function ZoneConfigEditor() {
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-muted-foreground w-6">{idx + 1}</span>
+              <IconPicker value={z.icon} onSelect={(name) => update(idx, { icon: name })} />
               <Input
                 value={z.label}
                 onChange={(e) => update(idx, { label: e.target.value })}

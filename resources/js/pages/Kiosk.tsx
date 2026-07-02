@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2, RefreshCw, Phone, Shield, Luggage, Navigation, Sparkles, Crown, ShoppingBag, Plane, Tag, ChevronRight } from 'lucide-react';
+import { Loader2, RefreshCw, Phone, ChevronRight } from 'lucide-react';
+import { getZoneIcon } from '@/lib/zoneIcons';
 import { submitKioskFeedback, type KioskQuestion } from '@/services/kioskService';
 import { queueFeedback } from '@/services/offlineStore';
 import { useKioskConfig } from '@/hooks/useKioskConfig';
@@ -21,17 +22,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
 type Step = 'sentiment' | 'zone' | 'followup' | 'open_wizard' | 'contact' | 'thankyou';
-
-// Icône par zone (clé) pour l'étape de choix de zone. Fallback: Tag.
-const ZONE_ICONS: Record<string, typeof Shield> = {
-  security: Shield,
-  baggage: Luggage,
-  welcome: Navigation,
-  cleanliness: Sparkles,
-  vip_lounge: Crown,
-  shops: ShoppingBag,
-  overall: Plane,
-};
 
 // Convertit un hex (#RRGGBB) en composantes HSL "h s% l%" pour la variable CSS --primary.
 function hexToHslVar(hex: string): string | null {
@@ -414,7 +404,7 @@ function KioskInner() {
               </div>
               <div className="grid grid-cols-2 gap-3 w-full max-w-2xl">
                 {((config as any)?.zones ?? []).map((z: any, i: number) => {
-                  const Icon = ZONE_ICONS[z.key] ?? Tag;
+                  const Icon = getZoneIcon(z.icon);
                   const zonesArr = (config as any)?.zones ?? [];
                   const isLast = i === zonesArr.length - 1 && zonesArr.length % 2 === 1;
                   return (
