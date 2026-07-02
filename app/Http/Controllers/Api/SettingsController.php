@@ -8,6 +8,7 @@ use App\Models\KioskConfig;
 use App\Models\KpiConfig;
 use App\Models\NotificationConfig;
 use App\Models\OpenQuestion;
+use App\Models\ZoneConfig;
 use App\Models\Organization;
 use App\Models\AuditLog;
 use App\Models\Branch;
@@ -248,6 +249,78 @@ class SettingsController extends Controller
         ]);
 
         return response()->json(['open_questions' => $saved]);
+    }
+
+    public function getZoneConfigs(Request $request)
+    {
+        $user = $request->user();
+        $branchId = $request->get('branch_id');
+
+        $query = ZoneConfig::where('organization_id', $user->organization_id);
+        if ($branchId !== null) {
+            $query->where('branch_id', $branchId);
+        } else {
+            $query->whereNull('branch_id');
+        }
+
+        $configs = $query->orderBy('sort_order')->get();
+
+        return response()->json(['zones' => $configs]);
+    }
+
+    public function saveZoneConfigs(Request $request)
+    {
+        $validated = $request->validate([
+            'branch_id' => 'nullable|string|exists:branches,id',
+            'configs' => 'present|array|max:30',
+            'configs.*.key' => 'required|string|max:50',
+            'configs.*.label' => 'required|string|max:120',
+            'configs.*.negative_options' => 'nullable|array|max:20',
+            'configs.*.negative_options.*' => 'string|max:120',
+            'configs.*.positive_options' => 'nullable|array|max:20',
+            'configs.*.positive_options.*' => 'string|max:120',
+            'configs.*.allow_free_text' => 'boolean',
+            'configs.*.is_active' => 'boolean',
+            'configs.*.sort_order' => 'required|integer|min:0',
+        ]);
+
+        $user = $request->user();
+        $branchId = $validated['branch_id'] ?? null;
+
+        if ($branchId) {
+            $this->authorizeBranchMode($user, $branchId);
+        } elseif (!in_array($user->role, ['admin', 'it_admin', 'zone_director'], true)) {
+            abort(403);
+        }
+
+        ZoneConfig::where('organization_id', $user->organization_id)
+            ->where(fn ($q) => $branchId ? $q->where('branch_id', $branchId) : $q->whereNull('branch_id'))
+            ->delete();
+
+        $saved = [];
+        foreach ($validated['configs'] as $cfg) {
+            $saved[] = ZoneConfig::create([
+                'organization_id' => $user->organization_id,
+                'branch_id' => $branchId,
+                'key' => $cfg['key'],
+                'label' => $cfg['label'],
+                'negative_options' => $cfg['negative_options'] ?? [],
+                'positive_options' => $cfg['positive_options'] ?? [],
+                'allow_free_text' => $cfg['allow_free_text'] ?? true,
+                'is_active' => $cfg['is_active'] ?? true,
+                'sort_order' => $cfg['sort_order'],
+            ]);
+        }
+
+        AuditLog::create([
+            'actor_id' => $user->id,
+            'actor_email' => $user->email,
+            'action' => 'zone_configs.updated',
+            'target_type' => 'zone_config',
+            'details' => ['count' => count($saved), 'branch_id' => $branchId],
+        ]);
+
+        return response()->json(['zones' => $saved]);
     }
 
     private function authorizeBranchMode($user, string $branchId): void

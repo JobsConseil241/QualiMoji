@@ -78,6 +78,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/questionnaire-mode', [SettingsController::class, 'updateQuestionnaireMode']);
         Route::get('/open-questions', [SettingsController::class, 'getOpenQuestions']);
         Route::post('/open-questions', [SettingsController::class, 'saveOpenQuestions']);
+        Route::get('/zone-configs', [SettingsController::class, 'getZoneConfigs']);
+        Route::post('/zone-configs', [SettingsController::class, 'saveZoneConfigs']);
     });
 
     // WhatsApp Templates

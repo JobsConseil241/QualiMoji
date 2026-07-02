@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Save, Bell, Gauge, Building2, Plus, X, Clock, Zap, MessageSquare, Users, MapPin, Monitor, Mail, ExternalLink, HeadphonesIcon } from 'lucide-react';
+import { Save, Bell, Gauge, Building2, Plus, X, Clock, Zap, MessageSquare, Users, MapPin, Monitor, Mail, ExternalLink, HeadphonesIcon, LayoutGrid } from 'lucide-react';
 import WhatsAppTemplates from '@/components/settings/WhatsAppTemplates';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,7 @@ import UserManagement from '@/components/settings/UserManagement';
 import OrganizationConfig from '@/components/settings/OrganizationConfig';
 import BranchManagement from '@/components/settings/BranchManagement';
 import ZoneManagement from '@/components/settings/ZoneManagement';
+import ZoneConfigEditor from '@/components/settings/ZoneConfigEditor';
 import { useAuth } from '@/hooks/useAuth';
 import KioskSettings from '@/components/settings/KioskSettings';
 import { OrgKpiTargets } from '@/components/kpi/OrgKpiTargets';
@@ -246,6 +247,9 @@ export default function Settings() {
           )}
           <TabsTrigger value="kpi" className="gap-1.5"><Gauge className="h-3.5 w-3.5" /> Seuils KPI</TabsTrigger>
           <TabsTrigger value="questions" className="gap-1.5"><MessageSquare className="h-3.5 w-3.5" /> Questionnaire</TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="espaces" className="gap-1.5"><LayoutGrid className="h-3.5 w-3.5" /> Espaces</TabsTrigger>
+          )}
           <TabsTrigger value="kiosk" className="gap-1.5"><Monitor className="h-3.5 w-3.5" /> Kiosk</TabsTrigger>
           <TabsTrigger value="notifications" className="gap-1.5"><Bell className="h-3.5 w-3.5" /> Notifications</TabsTrigger>
           {isAdmin && (
@@ -272,6 +276,13 @@ export default function Settings() {
         {isAdmin && (
           <TabsContent value="branches" className="space-y-6">
             <BranchManagement />
+          </TabsContent>
+        )}
+
+        {/* ==================== ESPACES TAB ==================== */}
+        {isAdmin && (
+          <TabsContent value="espaces" className="space-y-6">
+            <ZoneConfigEditor />
           </TabsContent>
         )}
 
