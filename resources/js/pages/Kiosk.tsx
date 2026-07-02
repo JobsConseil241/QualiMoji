@@ -360,7 +360,7 @@ function KioskInner() {
       <OfflineBadge pendingCount={pendingCount} isSyncing={isSyncing} />
 
       {/* Header */}
-      <header className="py-10 flex px-6 bg-background">
+      <header className="py-6 flex px-6 bg-background">
         <div className={cn(
           'flex flex-col gap-3 w-full',
           branding.logoPosition === 'left' ? 'items-start' : branding.logoPosition === 'right' ? 'items-end' : 'items-center'
@@ -384,15 +384,15 @@ function KioskInner() {
       </header>
 
       {/* Content */}
-      <main className="flex-1 flex items-center justify-center p-6 bg-background overflow-hidden">
+      <main className="flex-1 flex items-center justify-center p-6 bg-background overflow-y-auto">
         <PageTransition stepKey={step} direction={direction}>
           {step === 'sentiment' && (
-            <div className="w-full text-center space-y-10 px-10">
+            <div className="w-full text-center space-y-6 md:space-y-8 px-6">
               <div>
-                <h2 className="text-4xl font-display font-bold mb-3">
+                <h2 className="text-2xl md:text-3xl font-display font-bold mb-2">
                   {config.welcomeMessage || 'Comment évaluez-vous votre expérience ?'}
                 </h2>
-                <p className="text-xl text-muted-foreground">Appuyez sur un smiley pour donner votre avis</p>
+                <p className="text-sm md:text-base text-muted-foreground">Appuyez sur un smiley pour donner votre avis</p>
               </div>
               <EmojiSelector
                 questions={config.questions}
@@ -403,16 +403,16 @@ function KioskInner() {
           )}
 
           {step === 'zone' && (
-            <div className="flex flex-col items-center gap-10 px-6 w-full">
-              <div className="text-center space-y-2">
-                <h2 className="text-4xl font-display font-bold text-foreground">
+            <div className="flex flex-col items-center gap-5 px-4 w-full">
+              <div className="text-center space-y-1">
+                <h2 className="text-2xl md:text-3xl font-display font-bold text-foreground">
                   Quel espace concerne votre avis ?
                 </h2>
-                <p className="text-lg text-muted-foreground">
+                <p className="text-sm md:text-base text-muted-foreground">
                   Touchez l'espace que vous souhaitez évaluer
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-4 w-full max-w-3xl">
+              <div className="grid grid-cols-2 gap-3 w-full max-w-2xl">
                 {((config as any)?.zones ?? []).map((z: any, i: number) => {
                   const Icon = ZONE_ICONS[z.key] ?? Tag;
                   const zonesArr = (config as any)?.zones ?? [];
@@ -423,18 +423,18 @@ function KioskInner() {
                       type="button"
                       onClick={() => { haptic(); handleZone(z.key); }}
                       className={cn(
-                        'group relative flex items-center gap-5 rounded-2xl border border-border bg-card px-6 py-5 text-left shadow-sm transition-all duration-200',
+                        'group relative flex items-center gap-3.5 rounded-2xl border border-border bg-card px-4 py-3.5 text-left shadow-sm transition-all duration-200',
                         'hover:border-primary hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98]',
                         isLast && 'col-span-2'
                       )}
                     >
-                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-white">
-                        <Icon className="h-8 w-8" />
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-white">
+                        <Icon className="h-5 w-5" />
                       </span>
-                      <span className="flex-1 text-2xl font-semibold text-foreground">
+                      <span className="flex-1 text-base md:text-lg font-semibold leading-tight text-foreground">
                         {z.label}
                       </span>
-                      <ChevronRight className="h-6 w-6 shrink-0 text-muted-foreground/40 transition-all duration-200 group-hover:translate-x-1 group-hover:text-primary" />
+                      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground/40 transition-all duration-200 group-hover:translate-x-1 group-hover:text-primary" />
                     </button>
                   );
                 })}
