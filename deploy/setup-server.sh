@@ -18,6 +18,8 @@ echo "==> Dossiers"
 for dir in $ROOT $ROOT/releases $ROOT/shared; do
     [ ! -L $dir ] || { echo "$dir est un lien symbolique : arrêt." >&2; exit 1; }
     [ -d $dir ] || install -d -o deploy -g www-data -m 2750 $dir
+    chown -h deploy:www-data $dir
+    chmod 2750 $dir
 done
 [ ! -L $ROOT/shared/storage ] || { echo "storage est un lien symbolique : arrêt." >&2; exit 1; }
 if [ ! -d $ROOT/shared/storage ]; then

@@ -46,7 +46,10 @@ ssh "${SSH[@]}" "$SSH_HOST" "set -e
     rm '../$RELEASE.tar.gz'
     # Lecture seule pour www-data, rien pour les autres ; g+s : les caches générés restent lisibles par PHP-FPM.
     chgrp -R www-data . && chmod -R g+rX,g-w,o-rwx . && find . -type d -exec chmod g+s {} +
-    bash deploy/activate.sh '$DEPLOY_PATH' '$RELEASE'"
+    bash deploy/activate.sh '$DEPLOY_PATH' '$RELEASE'
+    # Les caches sont générés : PHP-FPM n'a plus qu'à les lire.
+    test -f bootstrap/cache/packages.php && test -f bootstrap/cache/services.php
+    chmod -R g-w,o-rwx bootstrap/cache"
 
 for _ in 1 2 3 4 5; do
     STATUS="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$APP_URL/up" || true)"
