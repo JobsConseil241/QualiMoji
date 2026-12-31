@@ -17,6 +17,12 @@ class Organization extends Model
     protected static function booted(): void
     {
         // La page d'accueil suit tout de suite un client ajouté, modifié ou suspendu.
+        // L'accord d'affichage public vaut pour le nom et le logo vus par le superadmin, pas pour leur remplaçant.
+        static::updating(function (self $org) {
+            if ($org->isDirty(['name', 'logo_url']) && ! auth()->user()?->isSuperAdmin()) {
+                $org->show_on_landing = false;
+            }
+        });
         static::saved(fn () => Cache::forget('public-stats'));
         static::creating(fn (self $org) => $org->slug ??= self::uniqueSlug($org->name));
     }

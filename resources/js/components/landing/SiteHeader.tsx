@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
+import { JobsLogo } from '@/components/common/JobsLogo';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
@@ -61,6 +62,8 @@ export default function SiteHeader({ target, connected }: { target: string; conn
           <a href="#accueil" className={cn('flex items-center gap-2.5 rounded-full pr-2', focus)}>
             <Mark />
             <span className="font-display text-lg font-bold tracking-tight">QualiMoji</span>
+            <span aria-hidden className="ml-1 hidden h-6 w-px bg-current opacity-30 sm:block" />
+            <JobsLogo className="hidden h-8 w-auto sm:block" />
           </a>
 
           <nav aria-label="Navigation principale" className="hidden items-center md:flex">

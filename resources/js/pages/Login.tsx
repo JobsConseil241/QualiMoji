@@ -1,3 +1,4 @@
+import { JobsLogo } from '@/components/common/JobsLogo';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
@@ -228,7 +229,7 @@ export default function Login() {
         </CardContent>
       </Card>
       <p className="mt-6 text-xs text-muted-foreground">
-        <Link to="/" className="hover:text-foreground">QualiMoji, une solution JOBS Conseil</Link>
+        <Link to="/" className="inline-flex items-center gap-2.5 hover:text-foreground"><JobsLogo className="h-8 w-auto text-[#171652] dark:text-foreground" /> QualiMoji, une solution JOBS Conseil</Link>
       </p>
     </div>
   );

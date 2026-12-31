@@ -500,7 +500,7 @@ class SettingsController extends Controller
     {
         $validated = $request->validate([
             'name' => 'string|max:255',
-            'logo_url' => 'nullable|string|max:2048',
+            'logo_url' => ['nullable', 'string', 'max:255', 'regex:~^/(storage/logos|images)/[A-Za-z0-9._-]+$~'],
             'primary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'branch_label_singular' => 'string|max:40',
             'branch_label_plural' => 'string|max:40',

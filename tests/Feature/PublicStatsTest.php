@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Branch;
 use App\Models\Feedback;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\BuildsTenants;
 use Tests\TestCase;
 
@@ -67,6 +69,30 @@ class PublicStatsTest extends TestCase
 
         $org->fresh()->update(['is_active' => false]);
         $this->getJson('/api/stats')->assertJsonPath('showcase', []);
+    }
+
+    public function test_a_client_changing_its_logo_or_name_loses_the_public_display(): void
+    {
+        Storage::fake('public');
+        $this->withHeader('Origin', 'http://localhost');
+        $org = $this->makeOrg('BGFI');
+        $admin = $this->makeUser($org, 'admin');
+        $super = $this->makeUser(null, 'super_admin');
+        $approve = fn () => $this->actAs($super)->putJson("/api/admin/clients/{$org->id}", ['show_on_landing' => true])->assertOk();
+        $org->update(['logo_url' => '/images/x.png']);
+
+        $approve();
+        $this->actAs($super)->postJson("/api/admin/clients/{$org->id}/logo", ['logo' => UploadedFile::fake()->image('a.png')])->assertOk();
+        $this->assertTrue($org->fresh()->show_on_landing, 'un changement fait par le superadmin garde son accord');
+
+        $this->actAs($admin)->postJson('/api/settings/organization/logo', ['logo' => UploadedFile::fake()->image('b.png')])->assertOk();
+        $this->assertFalse($org->fresh()->show_on_landing);
+
+        $approve();
+        $this->actAs($admin->fresh())->putJson('/api/settings/organization', ['name' => 'Autre'])->assertOk();
+        $this->getJson('/api/stats')->assertJsonPath('showcase', []);
+
+        $this->putJson('/api/settings/organization', ['logo_url' => 'https://pirate.test/x.png'])->assertStatus(422);
     }
 
     public function test_demo_reviews_are_declared(): void

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
+import { JobsLogo } from '@/components/common/JobsLogo';
 import KioskDemo from '@/components/landing/KioskDemo';
 import PlatformStats from '@/components/landing/PlatformStats';
 import SiteHeader from '@/components/landing/SiteHeader';
@@ -123,7 +124,10 @@ export default function Landing() {
 
       </div>
       <footer className="border-t border-border">
-        <p className="mx-auto w-full max-w-6xl px-5 py-6 text-sm text-foreground/70">QualiMoji, une solution JOBS Conseil</p>
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-5 py-8">
+          <JobsLogo className="h-14 w-auto shrink-0 text-[#171652] dark:text-foreground" />
+          <p className="text-sm leading-relaxed text-foreground/70"><strong className="font-display text-base font-semibold text-foreground">JOBS Conseil</strong><br />Éditeur de QualiMoji, la gestion de la satisfaction client</p>
+        </div>
       </footer>
     </div>
   );
