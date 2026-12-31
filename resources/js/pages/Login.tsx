@@ -157,12 +157,16 @@ export default function Login() {
                 <p className="text-xs text-muted-foreground text-center mb-3 font-medium uppercase tracking-wide">Comptes de démonstration</p>
                 <div className="space-y-1.5">
                   {[
-                    { label: 'Administrateur GSEZ', desc: 'Accès complet', email: 'admin@gsez.local', password: 'change-me-now' },
+                    { label: 'Administrateur', desc: 'Accès complet', email: 'admin@qualimoji.com' },
+                    { label: 'Directeur Qualité', desc: 'Dashboard, rapports, KPIs', email: 'sophie.laurent@qualimoji.com' },
+                    { label: "Directeur d'Agence", desc: 'Marc Dubois', email: 'marc.dubois@qualimoji.com' },
+                    { label: "Directeur d'Agence", desc: 'Julie Moreau', email: 'julie.moreau@qualimoji.com' },
+                    { label: 'Admin IT', desc: 'Gestion technique', email: 'thomas.petit@qualimoji.com' },
                   ].map((account) => (
                     <button
                       key={account.email}
                       type="button"
-                      onClick={() => { setEmail(account.email); setPassword(account.password); }}
+                      onClick={() => { setEmail(account.email); setPassword('password'); }}
                       className="w-full flex items-center justify-between rounded-md border border-border/50 px-3 py-2 text-left text-xs hover:bg-accent/50 transition-colors group"
                     >
                       <div>
@@ -173,7 +177,7 @@ export default function Login() {
                     </button>
                   ))}
                   <p className="text-[10px] text-muted-foreground text-center mt-2">
-                    Mot de passe : <code className="bg-muted px-1 py-0.5 rounded">change-me-now</code>
+                    Mot de passe : <code className="bg-muted px-1 py-0.5 rounded">password</code>
                   </p>
                 </div>
               </div>
