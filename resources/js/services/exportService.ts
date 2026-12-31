@@ -415,7 +415,7 @@ export function buildReportData(
     summary: {
       totalFeedbacks: totalFb,
       averageSatisfaction: totalFb > 0 ? Math.round((avgScore / 4) * 100) : 0,
-      satisfactionTrend: stats.trend ?? 0,
+      satisfactionTrend: Math.round((stats.trend ?? 0) * 10) / 10,
       totalAlerts: filteredAlerts2.length,
       positiveRate: totalFb ? Math.round((posCount / totalFb) * 100) : 0,
       negativeRate: totalFb ? Math.round((negCount / totalFb) * 100) : 0,
