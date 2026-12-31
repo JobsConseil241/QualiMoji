@@ -1,0 +1,130 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build release
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ vars.PHP_VERSION || '8.4' }}
+          extensions: mbstring, pdo_mysql, bcmath, intl, zip
+          coverage: none
+
+      - run: composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Package release
+        run: |
+          echo "${GITHUB_SHA}" > REVISION
+          tar -czf "${RUNNER_TEMP}/release.tar.gz" \
+            --exclude=./.git \
+            --exclude=./.github \
+            --exclude=./.claude \
+            --exclude=./.impeccable \
+            --exclude=./node_modules \
+            --exclude=./tests \
+            --exclude=./.env \
+            --exclude=./storage \
+            --exclude=./public/storage \
+            .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: ${{ runner.temp }}/release.tar.gz
+          retention-days: 7
+
+  deploy:
+    name: Deploy to VPS
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName ${SSH_HOST}
+            Port ${SSH_PORT}
+            User ${SSH_USER}
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Upload release
+        run: |
+          RELEASE="$(date -u +%Y%m%d%H%M%S)"
+          echo "RELEASE=${RELEASE}" >> "$GITHUB_ENV"
+          ssh vps "mkdir -p '${DEPLOY_PATH}/releases/${RELEASE}'"
+          scp release.tar.gz "vps:${DEPLOY_PATH}/releases/${RELEASE}.tar.gz"
+
+      - name: Activate release
+        run: |
+          ssh vps "set -e
+            cd '${DEPLOY_PATH}/releases/${RELEASE}'
+            tar -xzf ../${RELEASE}.tar.gz
+            rm ../${RELEASE}.tar.gz
+            bash deploy/activate.sh '${DEPLOY_PATH}' '${RELEASE}'"
+
+      - name: Health check
+        run: |
+          URL="${APP_URL%/}/up"
+          for i in 1 2 3 4 5; do
+            STATUS="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL" || true)"
+            echo "Attempt $i: $URL -> HTTP $STATUS"
+            if [ "$STATUS" = "200" ]; then
+              echo "Healthy"; exit 0
+            fi
+            sleep 5
+          done
+          echo "Health check failed, rolling back"
+          ssh vps "bash '${DEPLOY_PATH}/current/deploy/rollback.sh' '${DEPLOY_PATH}'"
+          exit 1
