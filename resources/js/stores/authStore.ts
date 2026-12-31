@@ -1,7 +1,23 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-interface User {
+export interface TenantOrganization {
+    id: string;
+    name: string;
+    slug: string;
+    logo_url: string | null;
+    primary_color: string | null;
+    branch_label_singular: string;
+    branch_label_plural: string;
+}
+
+export interface Permissions {
+    manage_organization: boolean;
+    edit_org_questionnaire: boolean;
+    treat_feedback: boolean;
+}
+
+export interface AuthUser {
     id: string;
     email: string;
     name: string;
@@ -9,15 +25,20 @@ interface User {
     role: string;
     avatar_url?: string;
     organization_id?: string;
-    organization?: any;
+    /** Entreprise affichée : celle du compte, ou celle où un superadmin est entré. */
+    organization: TenantOrganization | null;
+    permissions: Permissions;
+    entered_tenant: boolean;
+    /** Écran d'arrivée après la connexion. */
+    home: string;
     branches?: any[];
     is_active: boolean;
 }
 
 interface AuthState {
-    user: User | null;
+    user: AuthUser | null;
     isAuthenticated: boolean;
-    setUser: (user: User | null) => void;
+    setUser: (user: AuthUser | null) => void;
     clearAuth: () => void;
 }
 
@@ -29,6 +50,11 @@ export const useAuthStore = create<AuthState>()(
             setUser: (user) => set({ user, isAuthenticated: !!user }),
             clearAuth: () => set({ user: null, isAuthenticated: false }),
         }),
-        { name: 'auth-storage' }
+        {
+            name: 'auth-storage',
+            // Un compte mémorisé avant la marque blanche n'a ni droits ni accueil : on l'oublie.
+            version: 1,
+            migrate: () => ({ user: null, isAuthenticated: false }) as any,
+        }
     )
 );

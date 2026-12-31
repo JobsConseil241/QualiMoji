@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Tenancy\TenantRule;
+use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Models\UserBranchAssignment;
@@ -101,15 +102,6 @@ class UserManagementController extends Controller
         ]);
 
         // Send invitation email
-        $roleLabels = [
-            'admin' => 'Administrateur',
-            'quality_director' => 'Directeur Qualité',
-            'zone_director' => 'Directeur de Zone',
-            'branch_director' => "Directeur d'Agence",
-            'it_admin' => 'Admin IT',
-            'viewer' => 'Lecteur',
-        ];
-
         $org = $request->user()->tenant();
         $orgName = $org?->name ?? 'QualiMoji';
 
@@ -119,8 +111,8 @@ class UserManagementController extends Controller
                 'fullName' => $user->full_name,
                 'userEmail' => $user->email,
                 'tempPassword' => $tempPassword,
-                'roleLabel' => $roleLabels[$validated['role']] ?? $validated['role'],
-                'loginUrl' => config('app.url') . '/login',
+                'roleLabel' => $this->roleLabel($validated['role'], $org),
+                'loginUrl' => url($org ? "/c/{$org->slug}" : '/login'),
             ], function ($message) use ($user, $orgName) {
                 $message->to($user->email)
                     ->subject("{$orgName} — Invitation à rejoindre la plateforme");
@@ -169,14 +161,6 @@ class UserManagementController extends Controller
 
         // Send credentials email if password was reset
         if (!empty($validated['password']) && !empty($validated['send_credentials'])) {
-            $roleLabels = [
-                'admin' => 'Administrateur',
-                'quality_director' => 'Directeur Qualité',
-                'zone_director' => 'Directeur de Zone',
-                'branch_director' => "Directeur d'Agence",
-                'it_admin' => 'Admin IT',
-                'viewer' => 'Lecteur',
-            ];
             $org = $request->user()->tenant();
             $orgName = $org?->name ?? 'QualiMoji';
             $userRole = $user->userRole?->role ?? 'viewer';
@@ -187,8 +171,8 @@ class UserManagementController extends Controller
                     'fullName' => $user->full_name,
                     'userEmail' => $user->email,
                     'tempPassword' => $validated['password'],
-                    'roleLabel' => $roleLabels[$userRole] ?? $userRole,
-                    'loginUrl' => config('app.url') . '/login',
+                    'roleLabel' => $this->roleLabel($userRole, $org),
+                    'loginUrl' => url($org ? "/c/{$org->slug}" : '/login'),
                 ], function ($message) use ($user, $orgName) {
                     $message->to($user->email)
                         ->subject("{$orgName} — Vos nouveaux identifiants");
@@ -243,6 +227,19 @@ class UserManagementController extends Controller
         return response()->json([
             'user' => $user->fresh()->load('userRole', 'branchAssignments'),
         ]);
+    }
+
+    private function roleLabel(string $role, ?Organization $org): string
+    {
+        return match ($role) {
+            'admin' => 'Administrateur',
+            'quality_director' => 'Directeur Qualité',
+            'zone_director' => 'Directeur de Zone',
+            'branch_director' => 'Directeur ('.mb_strtolower($org?->branch_label_singular ?? 'Agence').')',
+            'it_admin' => 'Admin IT',
+            'viewer' => 'Lecteur',
+            default => $role,
+        };
     }
 
     /** Seul un administrateur peut toucher à un compte administrateur ou attribuer ce rôle. */

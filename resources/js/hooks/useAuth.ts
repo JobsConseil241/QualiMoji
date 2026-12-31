@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useAuthStore } from '@/stores/authStore';
+import { useAuthStore, type AuthUser } from '@/stores/authStore';
 import api, { getCsrfCookie } from '@/lib/api';
+import { loginPath, rememberLoginPath } from '@/lib/session';
 
 export function useAuth() {
     const { user, isAuthenticated, setUser, clearAuth } = useAuthStore();
@@ -21,16 +22,24 @@ export function useAuth() {
         checkAuth();
     }, [checkAuth]);
 
-    const login = async (email: string, password: string) => {
+    const login = async (email: string, password: string, remember = false): Promise<AuthUser> => {
         await getCsrfCookie();
-        const { data } = await api.post('/auth/login', { email, password });
+        const { data } = await api.post('/auth/login', { email, password, remember });
+        const slug = data.user.organization?.slug;
+        rememberLoginPath(data.user.role !== 'super_admin' && slug ? `/c/${slug}` : '/login');
         setUser(data.user);
         return data.user;
     };
 
+    /** Rechargement complet : rien du compte précédent ne reste en mémoire. */
     const logout = async () => {
-        await api.post('/auth/logout');
+        try {
+            await api.post('/auth/logout');
+        } catch {
+            // session déjà expirée
+        }
         clearAuth();
+        window.location.assign(loginPath());
     };
 
     const resetPassword = async (email: string) => {

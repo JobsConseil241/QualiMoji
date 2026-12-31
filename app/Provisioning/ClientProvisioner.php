@@ -72,6 +72,8 @@ class ClientProvisioner
         $scope = ['organization_id' => $organization->id];
 
         foreach ($template->branches() as $branch) {
+            // « Agence Démo Centre » devient « Officine Démo Centre » si le client dit « officine ».
+            $branch['name'] = preg_replace('/^'.preg_quote($template->branchLabels()[0], '/').'\b/u', addcslashes($organization->branch_label_singular, '\\$'), $branch['name']);
             Branch::create([...$scope, ...$branch, 'is_active' => true]);
         }
 

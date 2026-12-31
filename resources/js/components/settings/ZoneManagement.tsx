@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Pencil, Trash2, Loader2, MapPin } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -116,7 +117,7 @@ export default function ZoneManagement() {
                 <TableRow>
                   <TableHead className="text-xs">Nom</TableHead>
                   <TableHead className="text-xs">Description</TableHead>
-                  <TableHead className="text-xs">Agences</TableHead>
+                  <TableHead className="text-xs">{terms().Many}</TableHead>
                   <TableHead className="text-xs">Statut</TableHead>
                   <TableHead className="text-xs text-right">Actions</TableHead>
                 </TableRow>
@@ -126,7 +127,7 @@ export default function ZoneManagement() {
                   <TableRow>
                     <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
                       <MapPin className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
-                      Aucune zone configurée. Créez des zones pour regrouper vos agences.
+                      Aucune zone configurée. Créez des zones pour regrouper vos lieux ({terms().many}).
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -160,7 +161,7 @@ export default function ZoneManagement() {
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Supprimer la zone "{z.name}" ?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Les agences de cette zone ne seront pas supprimées, elles seront simplement désassignées.
+                                  Les lieux de cette zone ne seront pas supprimés, ils seront simplement désassignés.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>

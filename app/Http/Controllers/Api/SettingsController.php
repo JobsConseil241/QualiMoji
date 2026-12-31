@@ -47,10 +47,10 @@ class SettingsController extends Controller
             return [];
         }
 
-        return array_values(array_filter(
-            config('qualimoji.demo_accounts'),
-            fn ($account) => $slug === null || $account['slug'] === $slug,
-        ));
+        return collect(config('qualimoji.demo_accounts'))
+            ->filter(fn ($account) => $slug === null || $account['slug'] === $slug)
+            ->map(fn ($account) => [...$account, 'password' => config('qualimoji.demo_password')])
+            ->values()->all();
     }
 
     // ── Question Configs ──
@@ -499,7 +499,9 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'name' => 'string|max:255',
             'logo_url' => 'nullable|string|max:2048',
-            'primary_color' => 'nullable|string|max:7',
+            'primary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'branch_label_singular' => 'string|max:40',
+            'branch_label_plural' => 'string|max:40',
             'kiosk_logo_size' => 'nullable|string|in:small,medium,large',
             'kiosk_logo_position' => 'nullable|string|in:left,center,right',
             'kiosk_show_org_name' => 'boolean',

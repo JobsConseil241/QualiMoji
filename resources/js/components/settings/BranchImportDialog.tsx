@@ -1,3 +1,4 @@
+import { countBranches, terms } from '@/lib/terms';
 import { useState, useRef } from 'react';
 import { Upload, FileSpreadsheet, AlertCircle, CheckCircle2, Download, Loader2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -129,12 +130,12 @@ export default function BranchImportDialog({ open, onOpenChange, orgId, existing
   const downloadTemplate = () => {
     const ws = XLSX.utils.aoa_to_sheet([
       ['nom', 'ville', 'province', 'adresse', 'zone'],
-      ['Agence Paris Centre', 'Paris', 'Île-de-France', '12 Rue Exemple', 'Zone Nord'],
-      ['Agence Marseille', 'Marseille', 'PACA', '45 Boulevard Sud', 'Zone Sud'],
+      [`${terms().One} Centre`, 'Libreville', 'Estuaire', '12 Rue Exemple', 'Zone Nord'],
+      [`${terms().One} Port`, 'Port-Gentil', 'Ogooué-Maritime', '45 Boulevard Sud', 'Zone Sud'],
     ]);
     ws['!cols'] = [{ wch: 25 }, { wch: 15 }, { wch: 20 }, { wch: 25 }, { wch: 15 }];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Agences');
+    XLSX.utils.book_append_sheet(wb, ws, terms().Many.slice(0, 31));
     XLSX.writeFile(wb, 'modele_agences.xlsx');
   };
 
@@ -142,7 +143,7 @@ export default function BranchImportDialog({ open, onOpenChange, orgId, existing
     <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Importer des agences</DialogTitle>
+          <DialogTitle>Importer : {terms().many}</DialogTitle>
           <DialogDescription>
             Importez un fichier CSV ou Excel avec les colonnes : nom, ville, province, adresse, zone
           </DialogDescription>
@@ -151,7 +152,7 @@ export default function BranchImportDialog({ open, onOpenChange, orgId, existing
         {result ? (
           <div className="py-6 text-center space-y-3">
             <CheckCircle2 className="h-10 w-10 mx-auto text-green-500" />
-            <p className="text-sm font-medium">{result.ok} agence{result.ok > 1 ? 's' : ''} importée{result.ok > 1 ? 's' : ''}</p>
+            <p className="text-sm font-medium">Import terminé : {countBranches(result.ok)}</p>
             {result.err > 0 && <p className="text-xs text-destructive">{result.err} erreur{result.err > 1 ? 's' : ''}</p>}
             <Button variant="outline" size="sm" onClick={() => { reset(); onOpenChange(false); }}>Fermer</Button>
           </div>
@@ -220,7 +221,7 @@ export default function BranchImportDialog({ open, onOpenChange, orgId, existing
               <Button variant="outline" onClick={() => onOpenChange(false)}>Annuler</Button>
               <Button onClick={handleImport} disabled={importing || validRows.length === 0} className="gap-1.5">
                 {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                Importer {validRows.length} agence{validRows.length > 1 ? 's' : ''}
+                Importer {countBranches(validRows.length)}
               </Button>
             </DialogFooter>
           </>

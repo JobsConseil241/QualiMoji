@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useState, useEffect, useCallback } from 'react';
 import { Save, Bell, Gauge, Building2, Plus, X, Clock, Zap, MessageSquare, Users, MapPin, Monitor, Mail, ExternalLink, HeadphonesIcon, LayoutGrid } from 'lucide-react';
 import WhatsAppTemplates from '@/components/settings/WhatsAppTemplates';
@@ -79,7 +80,7 @@ const DEFAULT_CHANNELS: NotifChannel[] = [
 export default function Settings() {
   const { toast } = useToast();
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin' || user?.role === 'it_admin';
+  const isAdmin = user?.permissions.manage_organization ?? false;
   const [thresholds, setThresholds] = useState<AlertThreshold[]>(DEFAULT_THRESHOLDS);
   const [channels, setChannels] = useState<NotifChannel[]>(DEFAULT_CHANNELS);
   const [prefs, setPrefs] = useState<NotifPrefs>({ scheduleStart: 8, scheduleEnd: 20, maxFrequency: 60 });
@@ -234,8 +235,8 @@ export default function Settings() {
         </Button>
       </div>
 
-      <Tabs defaultValue="organization" className="space-y-6">
-        <TabsList className="flex-wrap">
+      <Tabs defaultValue={isAdmin ? 'organization' : 'kpi'} className="space-y-6">
+        <TabsList className="h-auto flex-wrap justify-start">
           {isAdmin && (
             <TabsTrigger value="organization" className="gap-1.5"><Building2 className="h-3.5 w-3.5" /> Organisation</TabsTrigger>
           )}
@@ -243,7 +244,7 @@ export default function Settings() {
             <TabsTrigger value="zones" className="gap-1.5"><MapPin className="h-3.5 w-3.5" /> Zones</TabsTrigger>
           )}
           {isAdmin && (
-            <TabsTrigger value="branches" className="gap-1.5"><Building2 className="h-3.5 w-3.5" /> Agences</TabsTrigger>
+            <TabsTrigger value="branches" className="gap-1.5"><Building2 className="h-3.5 w-3.5" /> {terms().Many}</TabsTrigger>
           )}
           <TabsTrigger value="kpi" className="gap-1.5"><Gauge className="h-3.5 w-3.5" /> Seuils KPI</TabsTrigger>
           <TabsTrigger value="questions" className="gap-1.5"><MessageSquare className="h-3.5 w-3.5" /> Questionnaire</TabsTrigger>
@@ -272,7 +273,7 @@ export default function Settings() {
           </TabsContent>
         )}
 
-        {/* ==================== AGENCES TAB ==================== */}
+        {/* ==================== LIEUX TAB ==================== */}
         {isAdmin && (
           <TabsContent value="branches" className="space-y-6">
             <BranchManagement />
@@ -382,12 +383,12 @@ export default function Settings() {
                   <CardTitle className="text-base font-display flex items-center gap-2">
                     <Building2 className="h-4 w-4" /> Portée des paramètres
                   </CardTitle>
-                  <CardDescription className="text-xs mt-0.5">Appliquer les seuils globalement ou par agence</CardDescription>
+                  <CardDescription className="text-xs mt-0.5">Appliquer les seuils globalement ou par {terms().one}</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={cn('text-xs', scopeMode === 'global' ? 'font-semibold' : 'text-muted-foreground')}>Global</span>
                   <Switch checked={scopeMode === 'per_branch'} onCheckedChange={(v) => setScopeMode(v ? 'per_branch' : 'global')} />
-                  <span className={cn('text-xs', scopeMode === 'per_branch' ? 'font-semibold' : 'text-muted-foreground')}>Par agence</span>
+                  <span className={cn('text-xs', scopeMode === 'per_branch' ? 'font-semibold' : 'text-muted-foreground')}>Par {terms().one}</span>
                 </div>
               </div>
             </CardHeader>
@@ -397,7 +398,7 @@ export default function Settings() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-xs">Agence</TableHead>
+                        <TableHead className="text-xs">{terms().One}</TableHead>
                         {thresholds.map((t) => (
                           <TableHead key={t.key} className="text-xs text-center">{t.label.split(' ').slice(0, 2).join(' ')}</TableHead>
                         ))}
@@ -406,7 +407,7 @@ export default function Settings() {
                     <TableBody>
                       {branches.map((branch) => (
                         <TableRow key={branch.id}>
-                          <TableCell className="text-xs font-medium">{branch.name.replace('Agence ', '')}</TableCell>
+                          <TableCell className="text-xs font-medium">{branch.name}</TableCell>
                           {thresholds.map((t) => {
                             const ov = branchOverrides[branch.id]?.find((o) => o.key === t.key);
                             const val = ov?.threshold ?? t.threshold;
@@ -510,7 +511,7 @@ export default function Settings() {
                         <Input
                           value={newRecipient[ch.channel] || ''}
                           onChange={(e) => setNewRecipient((prev) => ({ ...prev, [ch.channel]: e.target.value }))}
-                          placeholder={ch.channel === 'whatsapp' ? '+33 6 12 34 56 78' : 'email@exemple.com'}
+                          placeholder={ch.channel === 'whatsapp' ? '+241 77 00 00 00' : 'email@exemple.com'}
                           className="h-8 text-xs flex-1"
                           onKeyDown={(e) => e.key === 'Enter' && addRecipient(ch.channel)}
                         />
@@ -576,7 +577,7 @@ export default function Settings() {
                   <span>5 min</span>
                   <span>4 heures</span>
                 </div>
-                <p className="text-[10px] text-muted-foreground">Maximum 1 alerte par agence toutes les {prefs.maxFrequency} minutes</p>
+                <p className="text-[10px] text-muted-foreground">Maximum 1 alerte par lieu toutes les {prefs.maxFrequency} minutes</p>
               </div>
             </CardContent>
           </Card>

@@ -96,4 +96,18 @@ class AccountStatusTest extends TestCase
         (require database_path('migrations/2026_12_31_000002_purge_passwords_from_audit_logs.php'))->up();
         $this->assertSame(['email' => 'a@example.test'], \App\Models\AuditLog::find($id)->details);
     }
+
+    public function test_the_purge_skips_no_row_beyond_the_first_batch(): void
+    {
+        $rows = collect(range(1, 1101))->map(fn ($i) => [
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'action' => 'x',
+            'details' => json_encode(['n' => $i, $i % 2 ? 'password' : 'token' => 'secret']),
+        ]);
+        foreach ($rows->chunk(200) as $chunk) {
+            \Illuminate\Support\Facades\DB::table('audit_logs')->insert($chunk->all());
+        }
+        (require database_path('migrations/2026_12_31_000002_purge_passwords_from_audit_logs.php'))->up();
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('audit_logs')->where('details', 'like', '%secret%')->count());
+    }
 }

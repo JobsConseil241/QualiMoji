@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { useAuthStore } from '@/stores/authStore';
+import { isPublicPath, loginPath, setAuthNotice } from '@/lib/session';
 
 const api = axios.create({
     baseURL: '/api',
@@ -16,18 +18,27 @@ api.interceptors.request.use((config) => {
     if (token) {
         config.headers['X-CSRF-TOKEN'] = token;
     }
+    // Le serveur refuse la requête si le superadmin a changé d'espace dans un autre onglet.
+    const tenant = useAuthStore.getState().user?.organization?.id;
+    if (tenant && !/^\/?(auth|admin|kiosk|branding)\b/.test(config.url ?? '')) {
+        config.headers['X-Tenant'] = tenant;
+    }
     return config;
 });
 
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
-            if (window.location.pathname !== '/login' &&
-                window.location.pathname !== '/signup' &&
-                window.location.pathname !== '/reset-password' &&
-                !window.location.pathname.startsWith('/kiosk')) {
-                window.location.href = '/login';
+        const { status, data } = error.response ?? {};
+        if (!isPublicPath(window.location.pathname)) {
+            if (status === 401) {
+                window.location.href = loginPath();
+            } else if (status === 403 && data?.code === 'access_suspended') {
+                setAuthNotice(data.message);
+                window.location.href = loginPath();
+            } else if (status === 409 && data?.code === 'no_tenant') {
+                // Le superadmin est sorti de l'espace dans un autre onglet.
+                window.location.href = '/admin';
             }
         }
         return Promise.reject(error);

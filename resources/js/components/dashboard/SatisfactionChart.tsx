@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 
 const PALETTE = [
-  'hsl(199, 89%, 36%)',
+  'hsl(var(--primary))',
   'hsl(164, 70%, 40%)',
   'hsl(38, 92%, 50%)',
   'hsl(0, 72%, 51%)',

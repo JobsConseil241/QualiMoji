@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/useAuth';
+import { terms } from '@/lib/terms';
 import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -14,6 +16,8 @@ interface OrgData {
   name: string;
   logo_url: string | null;
   primary_color: string | null;
+  branch_label_singular: string;
+  branch_label_plural: string;
   kiosk_logo_size: string;
   kiosk_logo_position: string;
   kiosk_show_org_name: boolean;
@@ -40,11 +44,15 @@ export default function OrganizationConfig() {
     })();
   }, []);
 
+  const { checkAuth } = useAuth();
+
   const handleUpdate = async (field: keyof OrgData, value: string | boolean) => {
     if (!org) return;
     setOrg({ ...org, [field]: value } as OrgData);
     try {
       await api.put(`/settings/organization`, { [field]: value });
+      // Le menu, le titre et les couleurs suivent aussitôt.
+      await checkAuth();
     } catch (err: any) {
       toast({ title: 'Erreur', description: err.response?.data?.message || err.message, variant: 'destructive' });
     }
@@ -74,6 +82,7 @@ export default function OrganizationConfig() {
       if (url) {
         setOrg({ ...org, logo_url: url } as OrgData);
       }
+      await checkAuth();
       toast({ title: 'Logo mis à jour' });
     } catch (err: any) {
       toast({ title: 'Erreur d\'upload', description: err.message, variant: 'destructive' });
@@ -95,7 +104,7 @@ export default function OrganizationConfig() {
     <div className="space-y-6">
       <Card className="glass-card">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-display">Informations de la banque</CardTitle>
+          <CardTitle className="text-base font-display">Identité</CardTitle>
           <CardDescription className="text-xs">Nom, logo et identité visuelle de votre organisation</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -105,8 +114,22 @@ export default function OrganizationConfig() {
               value={org.name}
               onChange={(e) => setOrg({ ...org, name: e.target.value })}
               onBlur={(e) => handleUpdate('name', e.target.value)}
-              placeholder="Nom de la banque"
+              placeholder="Nom de l'organisation"
             />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {([['branch_label_singular', "Un lieu d'accueil s'appelle"], ['branch_label_plural', 'Au pluriel']] as const).map(([field, label]) => (
+              <div key={field} className="space-y-2">
+                <Label htmlFor={field} className="text-sm">{label}</Label>
+                <Input
+                  id={field}
+                  value={org[field] ?? ''}
+                  onChange={(e) => setOrg({ ...org, [field]: e.target.value })}
+                  onBlur={(e) => e.target.value.trim() && handleUpdate(field, e.target.value.trim())}
+                />
+              </div>
+            ))}
           </div>
 
           <div className="space-y-2">
@@ -211,7 +234,7 @@ export default function OrganizationConfig() {
               />
             </div>
             <div className="flex items-center justify-between">
-              <Label className="text-sm">Afficher le nom de l'agence</Label>
+              <Label className="text-sm">Afficher le nom du lieu</Label>
               <Switch
                 checked={org.kiosk_show_branch_name}
                 onCheckedChange={(checked) => handleUpdate('kiosk_show_branch_name', checked as any)}
@@ -233,7 +256,7 @@ export default function OrganizationConfig() {
                     onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                   />
                   {org.kiosk_show_org_name && <span className="text-sm font-display font-bold">{org.name}</span>}
-                  {org.kiosk_show_branch_name && <span className="text-xs text-muted-foreground">Nom de l'agence</span>}
+                  {org.kiosk_show_branch_name && <span className="text-xs text-muted-foreground">Nom du lieu ({terms().one})</span>}
                 </div>
               </div>
             </div>

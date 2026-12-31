@@ -1,3 +1,4 @@
+import { countBranches, terms } from '@/lib/terms';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -129,7 +130,7 @@ export default function Branches() {
   const paginated = sorted.slice(page * pageSize, (page + 1) * pageSize);
 
   const exportCSV = () => {
-    const headers = ['Rang,Agence,Ville,Province,Satisfaction,Feedbacks,Alertes,Tendance'];
+    const headers = [`Rang,${terms().One},Ville,Province,Satisfaction,Feedbacks,Alertes,Tendance`];
     const rows = branchRows.map((b) =>
       `${b.rank},"${b.name}","${b.city}","${b.region}",${b.satisfactionScore},${b.totalFeedbacks},${b.activeAlerts},${b.trend}`
     );
@@ -137,17 +138,17 @@ export default function Branches() {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'agences.csv'; a.click();
+    a.href = url; a.download = `${terms().many}.csv`; a.click();
     URL.revokeObjectURL(url);
   };
 
   const downloadTemplate = () => {
     const ws = XLSX.utils.aoa_to_sheet([
       ['nom', 'ville', 'province', 'adresse'],
-      ['Agence Exemple', 'Casablanca', 'Grand Casablanca', '12 Rue Exemple'],
+      [`${terms().One} Centre`, 'Libreville', 'Estuaire', '12 Rue Exemple'],
     ]);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Agences');
+    XLSX.utils.book_append_sheet(wb, ws, terms().Many.slice(0, 31));
     XLSX.writeFile(wb, 'modele_agences.xlsx');
   };
 
@@ -171,14 +172,14 @@ export default function Branches() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-display font-bold tracking-tight">Agences</h1>
-        <p className="text-sm text-muted-foreground mt-1">Classement et performance de toutes les agences</p>
+        <h1 className="text-2xl font-display font-bold tracking-tight">{terms().Many}</h1>
+        <p className="text-sm text-muted-foreground mt-1">Classement et performance</p>
       </div>
 
       <Card className="glass-card">
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <CardTitle className="text-base font-display">Liste des agences</CardTitle>
+            <CardTitle className="text-base font-display">Liste</CardTitle>
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:flex-initial">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -204,7 +205,7 @@ export default function Branches() {
               <TableHeader>
                 <TableRow>
                   <SortableHead label="Rang" col="rank" />
-                  <SortableHead label="Agence" col="name" />
+                  <SortableHead label={terms().One} col="name" />
                   <SortableHead label="Ville" col="city" />
                   <SortableHead label="Satisfaction" col="satisfactionScore" />
                   <SortableHead label="Feedbacks" col="totalFeedbacks" />
@@ -217,7 +218,7 @@ export default function Branches() {
                 {paginated.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
-                      Aucune agence trouvée
+                      Aucun résultat
                     </TableCell>
                   </TableRow>
                 ) : paginated.map((branch) => {
@@ -294,7 +295,7 @@ export default function Branches() {
           {/* Pagination */}
           <div className="flex items-center justify-between px-4 py-3 border-t border-border">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{sorted.length} agence{sorted.length > 1 ? 's' : ''}</span>
+              <span>{countBranches(sorted.length)}</span>
               <Select value={String(pageSize)} onValueChange={(v) => { setPageSize(Number(v)); setPage(0); }}>
                 <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>

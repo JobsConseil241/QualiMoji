@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useState, useCallback, useEffect } from 'react';
 import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -58,18 +59,17 @@ export default function Reports() {
   const [zones, setZones] = useState<{ id: string; name: string }[]>([]);
   const [selectedZones, setSelectedZones] = useState<string[]>([]);
   const [reportData, setReportData] = useState<any>(null);
-  const [orgName, setOrgName] = useState('');
+  const orgName = user?.organization?.name ?? 'QualiMoji';
 
   // Load branches and report data
   useEffect(() => {
     (async () => {
       try {
-        const [branchList, stats, feedbacks, alerts, branding, zonesData, openQuestions] = await Promise.all([
+        const [branchList, stats, feedbacks, alerts, zonesData, openQuestions] = await Promise.all([
           fetchBranches(),
           fetchDashboardStats('30d'),
           fetchFeedbacks({ per_page: 2000 }),
           fetchAlerts({ per_page: 500 }),
-          api.get('/branding').then(r => r.data).catch(() => null),
           api.get('/zones').then(r => r.data).catch(() => []),
           api.get('/settings/open-questions').then(r => r.data.open_questions ?? []).catch(() => []),
         ]);
@@ -78,7 +78,6 @@ export default function Reports() {
         const openQuestionsMap: Record<string, any> = {};
         (openQuestions as any[]).forEach((q: any) => { if (q.id) openQuestionsMap[q.id] = q; });
         setReportData({ branches: branchList, stats, feedbacks, alerts, zones: zonesData, openQuestionsMap });
-        if (branding?.name) setOrgName(branding.name);
       } catch {}
     })();
   }, []);
@@ -354,9 +353,9 @@ export default function Reports() {
               {/* Zones & Branches */}
               <div className="space-y-3">
                 <Label className="text-xs font-semibold flex items-center gap-1.5">
-                  <Building2 className="h-3.5 w-3.5" /> Zones & Agences
+                  <Building2 className="h-3.5 w-3.5" /> Zones et {terms().many}
                 </Label>
-                <p className="text-[10px] text-muted-foreground">Sélectionnez une zone pour inclure toutes ses agences, ou cochez individuellement. Laissez vide pour tout inclure.</p>
+                <p className="text-[10px] text-muted-foreground">Sélectionnez une zone pour inclure tous ses lieux, ou cochez-les un par un. Laissez vide pour tout inclure.</p>
 
                 {zones.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-2">
@@ -468,7 +467,7 @@ export default function Reports() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                   {[
                     { checked: includeGlobalMetrics, onChange: setIncludeGlobalMetrics, label: 'Métriques globales' },
-                    { checked: includeBranchDetail, onChange: setIncludeBranchDetail, label: 'Détail par agence' },
+                    { checked: includeBranchDetail, onChange: setIncludeBranchDetail, label: `Détail par ${terms().one}` },
                     { checked: includeFeedbacks, onChange: setIncludeFeedbacks, label: 'Liste des feedbacks' },
                     { checked: includeAlerts, onChange: setIncludeAlerts, label: 'Alertes de la période' },
                     { checked: includeCharts, onChange: setIncludeCharts, label: 'Graphiques (PDF)' },

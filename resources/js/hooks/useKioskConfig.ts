@@ -20,7 +20,9 @@ export function useKioskConfig(branchId: string | undefined) {
             setBranch(data.branch);
             setError(null);
         } catch (err: any) {
-            setError(err.message || 'Erreur de chargement');
+            setError(err.response?.status === 404
+                ? "Cette borne n'est pas en service. Adressez-vous à l'accueil."
+                : 'Connexion impossible. Vérifiez le réseau, puis réessayez.');
         } finally {
             setLoading(false);
         }

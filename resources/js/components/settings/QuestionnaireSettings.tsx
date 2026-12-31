@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -111,7 +112,7 @@ export default function QuestionnaireSettings() {
       <Tabs defaultValue="org">
         <TabsList>
           <TabsTrigger value="org">Organisation</TabsTrigger>
-          <TabsTrigger value="branches">Agences</TabsTrigger>
+          <TabsTrigger value="branches">{terms().Many}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="org" className="space-y-4">

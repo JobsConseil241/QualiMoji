@@ -50,7 +50,7 @@ export function KpiGauge({ label, value, target, critical, unit, status, isCusto
               <TooltipTrigger>
                 <Settings2 className="h-3 w-3 text-primary" />
               </TooltipTrigger>
-              <TooltipContent>Cible personnalisée pour cette agence</TooltipContent>
+              <TooltipContent>Cible personnalisée pour ce lieu</TooltipContent>
             </Tooltip>
           )}
         </div>

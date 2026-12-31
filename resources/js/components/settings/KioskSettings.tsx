@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Loader2, Plus, Trash2, GripVertical, Monitor, Volume2, Vibrate, Wifi, Image, Clock, Type, Upload, Link as LinkIcon } from 'lucide-react';
 import api from '@/lib/api';
@@ -35,7 +36,7 @@ const DEFAULTS: KioskConfigData = {
   hapticEnabled: true,
   offlineModeEnabled: true,
   screensaverSlides: [],
-  footerText: 'Propulsé par QualityHub',
+  footerText: 'Propulsé par QualiMoji',
 };
 
 export default function KioskSettings() {
@@ -394,7 +395,7 @@ export default function KioskSettings() {
             <Input
               value={activeConfig.footerText}
               onChange={e => update('footerText', e.target.value)}
-              placeholder="Propulsé par QualityHub"
+              placeholder="Propulsé par QualiMoji"
             />
           </div>
         </CardContent>
@@ -405,8 +406,8 @@ export default function KioskSettings() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base font-display">Personnaliser par agence</CardTitle>
-              <CardDescription className="text-xs">Surcharger la configuration globale pour une agence spécifique</CardDescription>
+              <CardTitle className="text-base font-display">Personnaliser par {terms().one}</CardTitle>
+              <CardDescription className="text-xs">Surcharger la configuration globale pour un lieu précis</CardDescription>
             </div>
             <Switch checked={perBranch} onCheckedChange={setPerBranch} />
           </div>
@@ -415,7 +416,7 @@ export default function KioskSettings() {
           <CardContent>
             <Select value={selectedBranch} onValueChange={setSelectedBranch}>
               <SelectTrigger className="h-9">
-                <SelectValue placeholder="Sélectionner une agence" />
+                <SelectValue placeholder={`Choisir : ${terms().one}`} />
               </SelectTrigger>
               <SelectContent>
                 {branches.map(b => (

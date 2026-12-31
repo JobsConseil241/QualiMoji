@@ -133,8 +133,8 @@ export default function BranchContentEditor({
             Mode : {effectiveMode === 'open' ? 'Questions ouvertes' : 'Quadrimoji'}.
             {!hasBranchSpecific && !loading && (
               <span className="block mt-1 text-xs">
-                Cette agence hérite actuellement du questionnaire de l'organisation.
-                Ajoute des éléments ci-dessous pour créer une surcharge spécifique à cette agence.
+                Ce lieu hérite actuellement du questionnaire de l'organisation.
+                Ajoute des éléments ci-dessous pour créer une surcharge spécifique à ce lieu.
               </span>
             )}
           </DialogDescription>

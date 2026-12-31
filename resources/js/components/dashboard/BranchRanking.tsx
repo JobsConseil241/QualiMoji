@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUp, ArrowDown, Minus, Trophy, Medal, Award } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,7 +26,7 @@ export function BranchRanking({ branches }: BranchRankingProps) {
   return (
     <Card className="glass-card">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base font-display">Classement des agences</CardTitle>
+        <CardTitle className="text-base font-display">Classement : {terms().many}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-1">
         {sorted.map((branch, i) => {

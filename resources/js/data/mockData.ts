@@ -79,7 +79,7 @@ export const mockSatisfactionByBranch = [
 
 export const mockSentimentData = [
   { name: 'Très satisfait', value: 1420, color: 'hsl(164, 70%, 40%)' },
-  { name: 'Satisfait', value: 1580, color: 'hsl(199, 89%, 36%)' },
+  { name: 'Satisfait', value: 1580, color: 'hsl(var(--primary))' },
   { name: 'Neutre', value: 520, color: 'hsl(38, 92%, 50%)' },
   { name: 'Insatisfait', value: 327, color: 'hsl(0, 72%, 51%)' },
 ];

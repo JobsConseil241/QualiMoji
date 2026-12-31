@@ -1,3 +1,5 @@
+import { BranchQuestionnaire } from '@/components/settings/BranchQuestionnaire';
+import { useAuthStore } from '@/stores/authStore';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -34,7 +36,7 @@ const sentimentConfig: Record<string, { label: string; color: string }> = {
 };
 
 const ISSUE_COLORS = [
-  'hsl(0, 72%, 51%)', 'hsl(38, 92%, 50%)', 'hsl(199, 89%, 36%)',
+  'hsl(0, 72%, 51%)', 'hsl(38, 92%, 50%)', 'hsl(var(--primary))',
   'hsl(164, 70%, 40%)', 'hsl(280, 60%, 50%)',
 ];
 
@@ -96,6 +98,7 @@ function renderOpenAnswers(f: any, openQuestionsMap?: Record<string, any>): { la
 }
 
 export default function BranchDetail() {
+  const canTreat = useAuthStore((state) => state.user?.permissions.treat_feedback ?? false);
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -137,7 +140,7 @@ export default function BranchDetail() {
   if (!data?.branch || !data?.stats) {
     return (
       <div className="text-center py-12">
-        <p className="text-muted-foreground">Agence introuvable</p>
+        <p className="text-muted-foreground">Lieu introuvable</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate('/branches')}>Retour</Button>
       </div>
     );
@@ -168,7 +171,7 @@ export default function BranchDetail() {
           </div>
           <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
             <MapPin className="h-3.5 w-3.5" />
-            <span>{branch.address || branch.city} · {branch.region}</span>
+            <span>{[branch.address || branch.city, branch.region].filter(Boolean).join(' · ')}</span>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -189,10 +192,23 @@ export default function BranchDetail() {
           <TabsTrigger value="kpis" className="gap-1.5">
             <BarChart3 className="h-3.5 w-3.5" /> KPIs
           </TabsTrigger>
-          <TabsTrigger value="kpi-config" className="gap-1.5">
-            <Settings2 className="h-3.5 w-3.5" /> Config KPIs
-          </TabsTrigger>
+          {canTreat && (
+            <TabsTrigger value="kpi-config" className="gap-1.5">
+              <Settings2 className="h-3.5 w-3.5" /> Objectifs
+            </TabsTrigger>
+          )}
+          {canTreat && (
+            <TabsTrigger value="questionnaire" className="gap-1.5">
+              <MessageSquare className="h-3.5 w-3.5" /> Questionnaire
+            </TabsTrigger>
+          )}
         </TabsList>
+
+        {canTreat && (
+          <TabsContent value="questionnaire">
+            <BranchQuestionnaire branchId={branch.id} />
+          </TabsContent>
+        )}
 
         {/* ── Overview Tab ── */}
         <TabsContent value="overview" className="space-y-6">
@@ -241,7 +257,7 @@ export default function BranchDetail() {
                     <BarChart data={issues} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
                       <XAxis type="number" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" unit="%" />
                       <YAxis type="category" dataKey="label" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" width={120} />
-                      <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '10px', fontSize: '12px' }} formatter={(v: number) => [`${v}%`, 'Part']} />
+                      <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '10px', fontSize: '12px' }} formatter={(v: any) => [`${v}%`, 'Part']} />
                       <Bar dataKey="percentage" radius={[0, 6, 6, 0]} barSize={20}>
                         {issues.map((_, i) => (
                           <Cell key={i} fill={ISSUE_COLORS[i % ISSUE_COLORS.length]} />

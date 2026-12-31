@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -16,7 +17,7 @@ export function BranchOverridePanel({ orgMode, branches, onOverride, onRestoreIn
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Agence</TableHead>
+          <TableHead>{terms().One}</TableHead>
           <TableHead>Mode effectif</TableHead>
           <TableHead className="text-right">Actions</TableHead>
         </TableRow>

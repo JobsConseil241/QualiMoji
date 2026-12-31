@@ -1,3 +1,4 @@
+import { countBranches, terms } from '@/lib/terms';
 import { useState, useEffect, useCallback } from 'react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -68,9 +69,9 @@ interface AuditLog {
 
 const ROLE_CONFIG: Record<string, { label: string; color: string; description: string }> = {
   admin: { label: 'Administrateur', color: 'bg-destructive/10 text-destructive border-destructive/20', description: 'Accès complet à toute la plateforme' },
-  quality_director: { label: 'Directeur Qualité', color: 'bg-primary/10 text-primary border-primary/20', description: 'Dashboard, agences, alertes, rapports, paramètres KPI/Questions' },
-  zone_director: { label: 'Directeur de Zone', color: 'bg-violet-500/10 text-violet-600 border-violet-500/20', description: 'Supervise toutes les agences de sa zone géographique' },
-  branch_director: { label: "Directeur d'Agence", color: 'bg-blue-500/10 text-blue-600 border-blue-500/20', description: 'Gère une seule agence' },
+  quality_director: { label: 'Directeur Qualité', color: 'bg-primary/10 text-primary border-primary/20', description: 'Tableaux de bord, alertes, rapports, paramètres KPI/Questions' },
+  zone_director: { label: 'Directeur de Zone', color: 'bg-violet-500/10 text-violet-600 border-violet-500/20', description: 'Supervise tous les lieux de sa zone géographique' },
+  branch_director: { label: 'Directeur de lieu', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20', description: 'Gère un seul lieu' },
   it_admin: { label: 'Admin IT', color: 'bg-warning/10 text-warning border-warning/20', description: 'Gestion utilisateurs, système, logs' },
 };
 
@@ -79,7 +80,7 @@ const ACTION_LABELS: Record<string, string> = {
   user_role_changed: 'Rôle modifié',
   user_deactivated: 'Utilisateur désactivé',
   user_activated: 'Utilisateur activé',
-  user_branches_updated: 'Agences mises à jour',
+  user_branches_updated: 'Affectation mise à jour',
   invitation_resent: 'Invitation renvoyée',
 };
 
@@ -388,7 +389,7 @@ export default function UserManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les rôles</SelectItem>
-                  {Object.entries(ROLE_CONFIG).map(([key, cfg]) => (
+                  {Object.entries(ROLE_CONFIG).filter(([key]) => key !== 'admin' || user?.role !== 'it_admin').map(([key, cfg]) => (
                     <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
                   ))}
                 </SelectContent>
@@ -407,10 +408,10 @@ export default function UserManagement() {
 
               <Select value={filterBranch} onValueChange={setFilterBranch}>
                 <SelectTrigger className="h-7 w-auto min-w-[140px] text-xs">
-                  <SelectValue placeholder="Agence" />
+                  <SelectValue placeholder={terms().One} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Toutes les agences</SelectItem>
+                  <SelectItem value="all">{terms().Many} (tout)</SelectItem>
                   {branches.map(b => (
                     <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
                   ))}
@@ -438,7 +439,7 @@ export default function UserManagement() {
                       <TableHead className="text-xs w-10"></TableHead>
                       <TableHead className="text-xs">Nom</TableHead>
                       <TableHead className="text-xs">Rôle</TableHead>
-                      <TableHead className="text-xs">Zone / Agences</TableHead>
+                      <TableHead className="text-xs">Zone / {terms().Many}</TableHead>
                       <TableHead className="text-xs">Statut</TableHead>
                       <TableHead className="text-xs">Dernière connexion</TableHead>
                       <TableHead className="text-xs text-right">Actions</TableHead>
@@ -544,7 +545,7 @@ export default function UserManagement() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {Object.entries(ROLE_CONFIG).map(([key, cfg]) => (
+                {Object.entries(ROLE_CONFIG).filter(([key]) => key !== 'admin' || user?.role !== 'it_admin').map(([key, cfg]) => (
                   <div key={key} className="flex items-start gap-2">
                     <Badge variant="outline" className={cn('text-[10px] mt-0.5 shrink-0', cfg.color)}>{cfg.label}</Badge>
                     <p className="text-[11px] text-muted-foreground">{cfg.description}</p>
@@ -719,7 +720,7 @@ export default function UserManagement() {
                 <Select value={form.role} onValueChange={v => setForm(f => ({ ...f, role: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {Object.entries(ROLE_CONFIG).map(([key, cfg]) => (
+                    {Object.entries(ROLE_CONFIG).filter(([key]) => key !== 'admin' || user?.role !== 'it_admin').map(([key, cfg]) => (
                       <SelectItem key={key} value={key}>
                         <div className="flex items-center gap-2">
                           <Badge variant="outline" className={cn('text-[9px] px-1.5 py-0', cfg.color)}>{cfg.label}</Badge>
@@ -739,7 +740,7 @@ export default function UserManagement() {
                     <SelectContent>
                       {zones.map(z => (
                         <SelectItem key={z.id} value={z.id}>
-                          {z.name} ({z.active_branches_count} agence{z.active_branches_count > 1 ? 's' : ''})
+                          {z.name} ({countBranches(z.active_branches_count)})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -749,9 +750,9 @@ export default function UserManagement() {
 
               {form.role === 'branch_director' && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Agence dirigée *</Label>
+                  <Label className="text-xs">{terms().One} sous sa direction *</Label>
                   <Select value={form.branch_ids[0] || ''} onValueChange={v => setForm(f => ({ ...f, branch_ids: [v] }))}>
-                    <SelectTrigger><SelectValue placeholder="Sélectionner une agence" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={`Choisir : ${terms().one}`} /></SelectTrigger>
                     <SelectContent>
                       {branches.map(b => (
                         <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>

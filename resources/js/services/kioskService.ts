@@ -81,7 +81,7 @@ export async function fetchKioskConfig(branchId: string) {
             subtitle: s.subtitle ?? '',
             order: s.order ?? 0,
         })),
-        footerText: raw?.footer_text ?? 'Propulsé par QualityHub',
+        footerText: raw?.footer_text ?? 'Propulsé par QualiMoji',
         branchName: branch.name ?? '',
         questions,
         branding: {

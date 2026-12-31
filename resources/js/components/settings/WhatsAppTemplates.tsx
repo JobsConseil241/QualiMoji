@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useState, useEffect } from 'react';
 import { MessageCircle, Save } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -52,7 +53,7 @@ export default function WhatsAppTemplates() {
           <MessageCircle className="h-4 w-4 text-green-600" /> Messages WhatsApp client
         </CardTitle>
         <CardDescription className="text-xs">
-          Personnalisez les messages envoyés automatiquement aux clients après un avis. Utilisez <code className="bg-muted px-1 rounded">{'{branch_name}'}</code> pour insérer le nom de l'agence.
+          Personnalisez les messages envoyés automatiquement aux clients après un avis. Utilisez <code className="bg-muted px-1 rounded">{'{branch_name}'}</code> pour insérer le nom du lieu ({terms().one}).
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">

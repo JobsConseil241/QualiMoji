@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/stores/authStore';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   AlertTriangle, AlertCircle, Info, Check, Search, Filter,
@@ -72,6 +73,7 @@ const statusConfig = {
 };
 
 export default function Alerts() {
+  const canTreat = useAuthStore((state) => state.user?.permissions.treat_feedback ?? false);
   const { toast } = useToast();
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -175,7 +177,7 @@ export default function Alerts() {
           <p className="text-sm text-muted-foreground mt-1">Gestion et suivi des alertes qualite</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="text-xs" onClick={handleMarkAllRead} disabled={counts.unread === 0}>
+          <Button variant="outline" size="sm" className="text-xs" onClick={handleMarkAllRead} disabled={!canTreat || counts.unread === 0}>
             <Check className="h-3.5 w-3.5 mr-1" /> Tout marquer lu
           </Button>
         </div>
@@ -289,7 +291,7 @@ export default function Alerts() {
                     )}
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    {alert.status === 'active' && (
+                    {canTreat && alert.status === 'active' && (
                       <>
                         <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-success hover:text-success" onClick={() => { setResolveDialog(alert); setResolutionNote(''); }}>
                           <CheckCircle2 className="h-3.5 w-3.5" /> Resoudre
@@ -299,7 +301,7 @@ export default function Alerts() {
                         </Button>
                       </>
                     )}
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleRead(alert)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" disabled={!canTreat} aria-label={alert.is_read ? 'Alerte lue' : 'Marquer comme lue'} onClick={() => toggleRead(alert)}>
                       {alert.is_read ? <Check className="h-3.5 w-3.5 text-muted-foreground" /> : <span className="h-2 w-2 rounded-full bg-primary" />}
                     </Button>
                   </div>

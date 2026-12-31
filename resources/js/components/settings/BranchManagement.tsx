@@ -1,3 +1,4 @@
+import { countBranches, terms } from '@/lib/terms';
 import { useState, useEffect, useMemo } from 'react';
 import { Plus, Pencil, Loader2, Search, ChevronLeft, ChevronRight, Upload, Copy, ExternalLink } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -109,12 +110,12 @@ export default function BranchManagement() {
         await api.put(`/branches/${editingId}`, {
           name: form.name, city: form.city || null, address: form.address || null, region: form.region || null, zone_id: form.zone_id || null,
         });
-        toast({ title: 'Agence modifiée' });
+        toast({ title: 'Modification enregistrée' });
       } else {
         await api.post('/branches', {
           name: form.name, city: form.city || null, address: form.address || null, region: form.region || null, zone_id: form.zone_id || null,
         });
-        toast({ title: 'Agence créée' });
+        toast({ title: 'Création enregistrée' });
       }
       setDialogOpen(false);
       await load();
@@ -140,9 +141,9 @@ export default function BranchManagement() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base font-display">Gestion des agences</CardTitle>
+              <CardTitle className="text-base font-display">{terms().Many}</CardTitle>
               <CardDescription className="text-xs">
-                {filtered.length} agence{filtered.length > 1 ? 's' : ''} {filtered.length !== branches.length ? `sur ${branches.length}` : 'configurée' + (branches.length > 1 ? 's' : '')}
+                {countBranches(filtered.length)} {filtered.length !== branches.length ? `sur ${branches.length}` : 'configurée' + (branches.length > 1 ? 's' : '')}
               </CardDescription>
             </div>
             <div className="flex gap-2">
@@ -150,7 +151,7 @@ export default function BranchManagement() {
                 <Upload className="h-3.5 w-3.5" /> Importer
               </Button>
               <Button size="sm" className="gap-1.5" onClick={openCreate}>
-                <Plus className="h-3.5 w-3.5" /> Nouvelle agence
+                <Plus className="h-3.5 w-3.5" /> Ajouter
               </Button>
             </div>
           </div>
@@ -252,7 +253,7 @@ export default function BranchManagement() {
                   </TableRow>
                 ))}
                 {paged.length === 0 && (
-                  <TableRow><TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">Aucune agence trouvée</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">Aucun résultat</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -280,12 +281,12 @@ export default function BranchManagement() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-xl w-full">
           <DialogHeader>
-            <DialogTitle>{editingId ? 'Modifier l\'agence' : 'Nouvelle agence'}</DialogTitle>
+            <DialogTitle>{editingId ? `Modifier : ${terms().one}` : `Ajouter : ${terms().one}`}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div className="space-y-1">
               <Label>Nom *</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Agence Principale" />
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={`${terms().One} Centre`} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">

@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -115,8 +116,8 @@ export function exportToExcel(data: ReportData, filename: string, orgName?: stri
   if (data.branches?.length) {
     const hasZone = data.branches.some((b: any) => b.zone);
     const branchHeader = hasZone
-      ? ['Zone', 'Agence', 'Satisfaction', 'Feedbacks', 'Alertes', 'Tendance (%)']
-      : ['Agence', 'Satisfaction', 'Feedbacks', 'Alertes', 'Tendance (%)'];
+      ? ['Zone', terms().One, 'Satisfaction', 'Feedbacks', 'Alertes', 'Tendance (%)']
+      : [terms().One, 'Satisfaction', 'Feedbacks', 'Alertes', 'Tendance (%)'];
     const branchRows = data.branches.map((b: any) => hasZone
       ? [b.zone || '—', b.name, `${b.satisfaction}%`, b.feedbacks, b.alerts, b.trend]
       : [b.name, `${b.satisfaction}%`, b.feedbacks, b.alerts, b.trend]
@@ -125,15 +126,15 @@ export function exportToExcel(data: ReportData, filename: string, orgName?: stri
     wsBranches['!cols'] = hasZone
       ? [{ wch: 18 }, { wch: 30 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 14 }]
       : [{ wch: 30 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 14 }];
-    XLSX.utils.book_append_sheet(wb, wsBranches, 'Agences');
+    XLSX.utils.book_append_sheet(wb, wsBranches, terms().Many.slice(0, 31));
   }
 
   // Feedbacks sheet
   if (data.feedbacks?.length) {
     const hasZone = data.feedbacks.some((f: any) => f.zone);
     const fbHeader = hasZone
-      ? ['Date', 'Zone', 'Agence', 'Score', 'Sentiment', 'Catégorie', 'Commentaire']
-      : ['Date', 'Agence', 'Score', 'Sentiment', 'Catégorie', 'Commentaire'];
+      ? ['Date', 'Zone', terms().One, 'Score', 'Sentiment', 'Catégorie', 'Commentaire']
+      : ['Date', terms().One, 'Score', 'Sentiment', 'Catégorie', 'Commentaire'];
     const fbRows = data.feedbacks.map((f: any) => hasZone
       ? [f.date, f.zone || '—', f.branch, f.score, f.sentiment, f.category, f.comment]
       : [f.date, f.branch, f.score, f.sentiment, f.category, f.comment]
@@ -147,7 +148,7 @@ export function exportToExcel(data: ReportData, filename: string, orgName?: stri
 
   // Alerts sheet
   if (data.alerts?.length) {
-    const aHeader = ['Date', 'Agence', 'Type', 'Message', 'Statut'];
+    const aHeader = ['Date', terms().One, 'Type', 'Message', 'Statut'];
     const aRows = data.alerts.map((a) => [a.date, a.branch, a.type, a.message, a.status]);
     const wsAlerts = XLSX.utils.aoa_to_sheet([aHeader, ...aRows]);
     wsAlerts['!cols'] = [{ wch: 12 }, { wch: 28 }, { wch: 10 }, { wch: 50 }, { wch: 12 }];
@@ -240,15 +241,15 @@ export function exportToPDF(data: ReportData, template: 'daily' | 'weekly' | 'mo
     if (y > 220) { doc.addPage(); y = 20; }
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('Détail par agence', 15, y);
+    doc.text(`Détail par ${terms().one}`, 15, y);
     y += 8;
 
     const bHasZone = data.branches.some((b: any) => b.zone);
     autoTable(doc, {
       startY: y,
       head: [bHasZone
-        ? ['Zone', 'Agence', 'Satisfaction', 'Feedbacks', 'Alertes', 'Tendance']
-        : ['Agence', 'Satisfaction', 'Feedbacks', 'Alertes', 'Tendance']
+        ? ['Zone', terms().One, 'Satisfaction', 'Feedbacks', 'Alertes', 'Tendance']
+        : [terms().One, 'Satisfaction', 'Feedbacks', 'Alertes', 'Tendance']
       ],
       body: data.branches.map((b: any) => bHasZone
         ? [b.zone || '—', b.name, `${b.satisfaction}%`, String(b.feedbacks), String(b.alerts), `${b.trend > 0 ? '+' : ''}${b.trend}%`]
@@ -275,8 +276,8 @@ export function exportToPDF(data: ReportData, template: 'daily' | 'weekly' | 'mo
     autoTable(doc, {
       startY: y,
       head: [fHasZone
-        ? ['Date', 'Zone', 'Agence', 'Score', 'Sentiment', 'Commentaire']
-        : ['Date', 'Agence', 'Score', 'Sentiment', 'Commentaire']
+        ? ['Date', 'Zone', terms().One, 'Score', 'Sentiment', 'Commentaire']
+        : ['Date', terms().One, 'Score', 'Sentiment', 'Commentaire']
       ],
       body: data.feedbacks.slice(0, 50).map((f: any) => fHasZone
         ? [f.date, f.zone || '—', f.branch, String(f.score), f.sentiment, f.comment.substring(0, 80)]
@@ -302,7 +303,7 @@ export function exportToPDF(data: ReportData, template: 'daily' | 'weekly' | 'mo
 
     autoTable(doc, {
       startY: y,
-      head: [['Date', 'Agence', 'Type', 'Message']],
+      head: [['Date', terms().One, 'Type', 'Message']],
       body: data.alerts.map((a) => [a.date, a.branch, a.type, a.message]),
       theme: 'striped',
       headStyles: { fillColor: [14, 116, 144], fontSize: 8 },

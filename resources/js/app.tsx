@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { DashboardLayout } from '@/components/common/DashboardLayout';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
+import { AdminLayout } from '@/components/admin/AdminLayout';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { Loader2 } from 'lucide-react';
 
@@ -26,7 +27,10 @@ function lazyRetry(importFn: () => Promise<any>) {
 
 // Lazy-loaded pages
 const Login = lazyRetry(() => import('./pages/Login'));
-const Signup = lazyRetry(() => import('./pages/Signup'));
+const Landing = lazyRetry(() => import('./pages/Landing'));
+const Clients = lazyRetry(() => import('./pages/admin/Clients'));
+const NewClient = lazyRetry(() => import('./pages/admin/NewClient'));
+const ClientDetail = lazyRetry(() => import('./pages/admin/ClientDetail'));
 const ResetPassword = lazyRetry(() => import('./pages/ResetPassword'));
 const Dashboard = lazyRetry(() => import('./pages/Dashboard'));
 const Branches = lazyRetry(() => import('./pages/Branches'));
@@ -65,12 +69,24 @@ const App = () => (
                 <BrowserRouter>
                     <Suspense fallback={<PageLoader />}>
                         <Routes>
+                            <Route path="/" element={<Landing />} />
                             <Route path="/login" element={<Login />} />
-                            <Route path="/signup" element={<Signup />} />
+                            <Route path="/c/:slug" element={<Login />} />
                             <Route path="/reset-password" element={<ResetPassword />} />
                             <Route path="/500" element={<ServerError />} />
                             <Route path="/kiosk" element={<Kiosk />} />
                             <Route path="/kiosk/:branchId" element={<Kiosk />} />
+                            <Route
+                                element={
+                                    <ProtectedRoute area="admin">
+                                        <AdminLayout />
+                                    </ProtectedRoute>
+                                }
+                            >
+                                <Route path="/admin" element={<ErrorBoundary><Clients /></ErrorBoundary>} />
+                                <Route path="/admin/clients/new" element={<ErrorBoundary><NewClient /></ErrorBoundary>} />
+                                <Route path="/admin/clients/:id" element={<ErrorBoundary><ClientDetail /></ErrorBoundary>} />
+                            </Route>
                             <Route
                                 element={
                                     <ProtectedRoute>
@@ -78,7 +94,7 @@ const App = () => (
                                     </ProtectedRoute>
                                 }
                             >
-                                <Route path="/" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
+                                <Route path="/dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
                                 <Route path="/branches" element={<ErrorBoundary><Branches /></ErrorBoundary>} />
                                 <Route path="/branches/:id" element={<ErrorBoundary><BranchDetail /></ErrorBoundary>} />
                                 <Route path="/alerts" element={<ErrorBoundary><Alerts /></ErrorBoundary>} />
@@ -86,7 +102,7 @@ const App = () => (
                                 <Route
                                     path="/settings"
                                     element={
-                                        <ProtectedRoute allowedRoles={['admin', 'quality_director', 'zone_director', 'it_admin']}>
+                                        <ProtectedRoute allow={(user) => user.permissions.edit_org_questionnaire}>
                                             <ErrorBoundary><Settings /></ErrorBoundary>
                                         </ProtectedRoute>
                                     }

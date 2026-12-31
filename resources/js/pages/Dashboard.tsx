@@ -1,3 +1,4 @@
+import { countBranches, terms } from '@/lib/terms';
 import { useState, useEffect, useCallback } from 'react';
 import { Star, MessageSquare, AlertTriangle, UserCheck, RefreshCw } from 'lucide-react';
 import { StatCard } from '@/components/dashboard/StatCard';
@@ -151,7 +152,7 @@ export default function Dashboard() {
         <div>
           <h1 className="text-2xl font-display font-bold tracking-tight">Tableau de bord</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Vue d'ensemble de la qualité de service · {totalFeedbacks} feedbacks · {branchPerformance.length} agences
+            Vue d'ensemble de la qualité de service · {totalFeedbacks} feedbacks · {countBranches(branchPerformance.length)}
           </p>
         </div>
         <PeriodSelector onChange={(v) => setPeriod(v as PeriodValue)} />
@@ -161,7 +162,7 @@ export default function Dashboard() {
         <StatCard title="Satisfaction globale" value={`${satisfactionPct}%`} icon={Star} trend={satisfactionTrend} subtitle="vs période précédente" colorMode="satisfaction" rawValue={satisfactionPct} />
         <StatCard title="Total feedbacks" value={totalFeedbacks.toLocaleString()} icon={MessageSquare} subtitle="sur la période" />
         <StatCard title="Alertes actives" value={activeAlerts} icon={AlertTriangle} trend={0} subtitle="alertes non résolues" colorMode="alert" rawValue={activeAlerts} />
-        <StatCard title="Agences actives" value={branchPerformance.length} icon={UserCheck} subtitle="avec feedbacks" />
+        <StatCard title={terms().Many} value={branchPerformance.length} icon={UserCheck} subtitle="avec feedbacks" />
       </div>
 
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-5">
@@ -192,7 +193,7 @@ export default function Dashboard() {
         {branchList.length > 0 ? (
           <BranchRanking branches={branchList} />
         ) : (
-          <EmptyState type="generic" title="Aucune agence" description="Ajoutez des agences dans les paramètres." />
+          <EmptyState type="generic" title="Aucun lieu actif" description={`Ajoutez-en dans Paramètres, onglet ${terms().Many}.`} />
         )}
         {alertList.length > 0 ? (
           <RecentAlerts alerts={alertList} />

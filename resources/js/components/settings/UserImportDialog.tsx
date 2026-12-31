@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useState, useRef } from 'react';
 import { Upload, FileSpreadsheet, AlertCircle, CheckCircle2, Download, Loader2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -17,7 +18,7 @@ const ROLE_LABELS: Record<string, string> = {
   admin: 'Administrateur',
   quality_director: 'Dir. Qualité',
   zone_director: 'Dir. de Zone',
-  branch_director: "Dir. d'Agence",
+  branch_director: 'Directeur de lieu',
   it_admin: 'Admin IT',
   viewer: 'Lecteur',
 };
@@ -144,7 +145,7 @@ export default function UserImportDialog({ open, onOpenChange, onImported }: Pro
   const downloadTemplate = () => {
     const ws = XLSX.utils.aoa_to_sheet([
       ['email', 'nom', 'role', 'agences'],
-      ['jean@example.com', 'Jean Dupont', 'branch_director', 'Agence Paris Centre'],
+      ['jean@example.com', 'Jean Dupont', 'branch_director', `${terms().One} Centre`],
       ['marc@example.com', 'Marc Ndong', 'zone_director', ''],
       ['admin@example.com', 'Marie Admin', 'admin', ''],
       ['it@example.com', 'Paul IT', 'it_admin', ''],
@@ -159,8 +160,8 @@ export default function UserImportDialog({ open, onOpenChange, onImported }: Pro
       ['Code rôle', 'Description'],
       ['admin', 'Administrateur - Accès complet'],
       ['quality_director', 'Directeur Qualité - Dashboard, rapports, KPIs'],
-      ['zone_director', 'Directeur de Zone - Supervise les agences de sa zone'],
-      ['branch_director', "Directeur d'Agence - Gère une seule agence"],
+      ['zone_director', 'Directeur de Zone - Supervise les lieux de sa zone'],
+      ['branch_director', `Directeur de lieu - Gère un seul lieu (${terms().one})`],
       ['it_admin', 'Admin IT - Gestion technique'],
       ['viewer', 'Lecteur - Consultation uniquement'],
     ]);
@@ -176,7 +177,7 @@ export default function UserImportDialog({ open, onOpenChange, onImported }: Pro
         <DialogHeader>
           <DialogTitle>Importer des utilisateurs</DialogTitle>
           <DialogDescription>
-            Importez un fichier CSV ou Excel avec les colonnes : email, nom, rôle, agences
+            Importez un fichier CSV ou Excel avec les colonnes : email, nom, rôle, agences ({terms().many})
           </DialogDescription>
         </DialogHeader>
 
@@ -230,7 +231,7 @@ export default function UserImportDialog({ open, onOpenChange, onImported }: Pro
                         <TableHead className="text-xs">Email</TableHead>
                         <TableHead className="text-xs">Nom</TableHead>
                         <TableHead className="text-xs">Rôle</TableHead>
-                        <TableHead className="text-xs">Agences</TableHead>
+                        <TableHead className="text-xs">{terms().Many}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

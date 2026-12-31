@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Shield, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,7 +8,21 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { OrgLogo } from '@/components/common/OrgLogo';
 import api from '@/lib/api';
+import { applyBrand } from '@/lib/brandTheme';
+import { takeAuthNotice } from '@/lib/session';
+import { errorMessage } from '@/services/adminService';
+
+interface Branding {
+  name: string;
+  slug: string | null;
+  logo_url: string | null;
+  primary_color: string | null;
+  demo_accounts: { label: string; email: string; password: string }[];
+}
+
+const NEUTRAL: Branding = { name: 'QualiMoji', slug: null, logo_url: null, primary_color: null, demo_accounts: [] };
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -18,36 +32,58 @@ export default function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
-  const [branding, setBranding] = useState<{ name: string; logo_url: string | null }>({ name: '', logo_url: null });
-  const { login, resetPassword, isAuthenticated, isLoading } = useAuth();
+  const { slug } = useParams();
+  const [branding, setBranding] = useState<Branding | null>(null);
+  const [unknownClient, setUnknownClient] = useState(false);
+  const [notice] = useState(takeAuthNotice);
+  const { login, resetPassword, user, isLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
-    api.get('/branding').then(({ data }) => setBranding(data)).catch(() => {});
-  }, []);
+    let current = true;
+    setUnknownClient(false);
+    api.get(slug ? `/branding/${encodeURIComponent(slug)}` : '/branding')
+      .then(({ data }) => { if (current) setBranding(data); })
+      .catch(() => {
+        if (!current) return;
+        setBranding(NEUTRAL);
+        setUnknownClient(!!slug);
+      });
+    return () => { current = false; };
+  }, [slug]);
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      navigate('/', { replace: true });
-    }
-  }, [isAuthenticated, isLoading, navigate]);
+    if (!branding) return;
+    applyBrand(branding.primary_color);
+    document.title = `Connexion | ${branding.name}`;
+    return () => applyBrand(null);
+  }, [branding]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (!isLoading && user) {
+      navigate(user.home, { replace: true });
+    }
+  }, [user, isLoading, navigate]);
+
+  const signIn = async (withEmail: string, withPassword: string) => {
     setIsSubmitting(true);
     try {
-      await login(email, password);
-      navigate('/');
+      await login(withEmail, withPassword, rememberMe);
     } catch (err: any) {
       toast({
         variant: 'destructive',
         title: 'Erreur de connexion',
-        description: err.message,
+        description: errorMessage(err),
       });
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    signIn(email, password);
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
@@ -64,33 +100,29 @@ export default function Login() {
       toast({
         variant: 'destructive',
         title: 'Erreur',
-        description: err.message,
+        description: errorMessage(err),
       });
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  if (!branding) return <div className="min-h-screen bg-background" />;
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-4">
-      <Card className="w-full max-w-md glass-card shadow-xl">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md glass-card">
         <CardHeader className="text-center pb-2 pt-8">
-          {branding.logo_url ? (
-            <img
-              src={branding.logo_url}
-              alt={branding.name}
-              className="mx-auto mb-4 h-16 object-contain"
-              onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-            />
-          ) : (
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/25">
-              <Shield className="h-8 w-8 text-primary-foreground" />
-            </div>
-          )}
-          <h1 className="font-display text-2xl font-bold tracking-tight">{branding.name || 'QualiMoji'}</h1>
-          <p className="text-sm text-muted-foreground mt-1">Plateforme Qualité & Satisfaction Client</p>
+          <OrgLogo name={branding.name} logoUrl={branding.logo_url} className={branding.logo_url ? 'mx-auto mb-4 h-20 w-44' : 'mx-auto mb-4 h-16 w-16 text-xl'} />
+          <h1 className="font-display text-2xl font-bold tracking-tight">{branding.name}</h1>
+          <p className="text-sm text-muted-foreground mt-1">Gestion de la satisfaction client</p>
         </CardHeader>
         <CardContent className="p-6 pt-4">
+          {(notice || unknownClient) && (
+            <p role="alert" className="mb-4 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+              {notice ?? 'Cette adresse ne correspond à aucun espace actif. Vous pouvez vous connecter ici.'}
+            </p>
+          )}
           {!showForgot ? (
             <>
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -101,7 +133,7 @@ export default function Login() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="votre@email.fr"
+                    placeholder="vous@entreprise.com"
                     required
                     autoComplete="email"
                   />
@@ -151,6 +183,18 @@ export default function Login() {
                   Se connecter
                 </Button>
               </form>
+              {branding.demo_accounts.length > 0 && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <p className="mb-2 text-sm text-muted-foreground">Comptes de démonstration</p>
+                  <div className="grid gap-2">
+                    {branding.demo_accounts.map((account) => (
+                      <Button key={account.email} type="button" variant="outline" disabled={isSubmitting} onClick={() => signIn(account.email, account.password)}>
+                        {account.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <form onSubmit={handleForgotPassword} className="space-y-4">
@@ -164,7 +208,7 @@ export default function Login() {
                   type="email"
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  placeholder="votre@email.fr"
+                  placeholder="vous@entreprise.com"
                   required
                 />
               </div>
@@ -183,6 +227,9 @@ export default function Login() {
           )}
         </CardContent>
       </Card>
+      <p className="mt-6 text-xs text-muted-foreground">
+        <Link to="/" className="hover:text-foreground">QualiMoji, une solution JOBS Conseil</Link>
+      </p>
     </div>
   );
 }

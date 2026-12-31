@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useState, useEffect } from 'react';
 import { Loader2, Save, Lock, Unlock } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -28,7 +29,7 @@ const KPI_DEFINITIONS: Array<{
   { key: 'follow_up_rate', label: 'Taux de relance', description: 'Clients insatisfaits recontactes', unit: '%', defaultTarget: 100, defaultCritical: 80 },
   { key: 'insatisfaction_resolution_rate', label: 'Resolution insatisfactions', description: 'Cas resolus', unit: '%', defaultTarget: 70, defaultCritical: 40 },
   { key: 'avg_insatisfaction_resolution_hours', label: 'Delai resolution', description: 'Temps moyen de resolution', unit: 'h', defaultTarget: 48, defaultCritical: 96 },
-  { key: 'feedbacks_per_month', label: 'Feedbacks / mois', description: 'Volume minimum par agence', unit: '', defaultTarget: 100, defaultCritical: 30 },
+  { key: 'feedbacks_per_month', label: 'Feedbacks / mois', description: 'Volume minimum par lieu', unit: '', defaultTarget: 100, defaultCritical: 30 },
   { key: 'distinct_issues_count', label: "Raisons identifiees", description: "Nombre min de raisons d'insatisfaction", unit: '', defaultTarget: 3, defaultCritical: 0 },
   { key: 'satisfaction_evolution', label: 'Progression satisfaction', description: 'Points de progression attendus', unit: 'pts', defaultTarget: 2, defaultCritical: -5 },
 ];
@@ -124,7 +125,7 @@ export function OrgKpiTargets() {
           <div>
             <CardTitle className="text-base font-display">Cibles KPI Organisation</CardTitle>
             <CardDescription>
-              Definissez les objectifs par defaut pour toutes les agences.
+              Definissez les objectifs par defaut pour tous les lieux ({terms().many}).
               Verrouillez les KPIs obligatoires que les managers ne pourront pas modifier.
             </CardDescription>
           </div>

@@ -26,6 +26,10 @@ class ResolveTenant
 
         if ($user->isSuperAdmin()) {
             $id = $request->hasSession() ? $request->session()->get(self::SESSION_KEY) : null;
+            $shown = $request->header('X-Tenant');
+            if ($shown && $shown !== $id) {
+                return response()->json(['message' => "Vous avez changé d'espace dans un autre onglet.", 'code' => 'no_tenant'], 409);
+            }
             $this->tenant->set($id ? Organization::find($id) : null, entered: true);
         } else {
             $organization = $user->organization()->first();

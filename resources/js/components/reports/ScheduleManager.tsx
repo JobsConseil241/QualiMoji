@@ -1,3 +1,4 @@
+import { terms } from '@/lib/terms';
 import { useState, useEffect, useCallback } from 'react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -343,9 +344,9 @@ export default function ScheduleManager() {
             {/* Branches */}
             <div className="space-y-2">
               <Label className="text-xs font-semibold flex items-center gap-1.5">
-                <Building2 className="h-3.5 w-3.5" /> Agences
+                <Building2 className="h-3.5 w-3.5" /> {terms().Many}
               </Label>
-              <p className="text-[10px] text-muted-foreground">Laissez vide pour toutes les agences</p>
+              <p className="text-[10px] text-muted-foreground">Laissez vide pour tout inclure</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {branches.map((b) => (
                   <label key={b.id} className={cn(
@@ -372,7 +373,7 @@ export default function ScheduleManager() {
               <div className="grid grid-cols-2 gap-1.5">
                 {[
                   { key: 'include_global_metrics', label: 'Métriques globales' },
-                  { key: 'include_branch_detail', label: 'Détail par agence' },
+                  { key: 'include_branch_detail', label: `Détail par ${terms().one}` },
                   { key: 'include_feedbacks', label: 'Feedbacks' },
                   { key: 'include_alerts', label: 'Alertes' },
                   { key: 'include_charts', label: 'Graphiques' },

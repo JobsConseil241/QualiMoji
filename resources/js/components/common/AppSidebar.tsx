@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchUnreadAlertCount } from '@/services/dataService';
-import api from '@/lib/api';
+import { OrgLogo } from '@/components/common/OrgLogo';
+import { roleName, terms } from '@/lib/terms';
 import {
   LayoutDashboard,
   Building2,
@@ -9,7 +10,6 @@ import {
   FileBarChart,
   Settings,
   LogOut,
-  Shield,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -29,8 +29,8 @@ import {
 } from '@/components/ui/sidebar';
 
 const baseNavItems = [
-  { title: 'Tableau de bord', url: '/', icon: LayoutDashboard },
-  { title: 'Agences', url: '/branches', icon: Building2 },
+  { title: 'Tableau de bord', url: '/dashboard', icon: LayoutDashboard },
+  { title: '', url: '/branches', icon: Building2 },
   { title: 'Alertes', url: '/alerts', icon: Bell },
   { title: 'Rapports', url: '/reports', icon: FileBarChart },
   { title: 'Paramètres', url: '/settings', icon: Settings },
@@ -41,8 +41,7 @@ export function AppSidebar() {
   const collapsed = state === 'collapsed';
   const { user, logout } = useAuth();
   const [alertCount, setAlertCount] = useState(0);
-  const [orgLogo, setOrgLogo] = useState<string | null>(null);
-  const [orgName, setOrgName] = useState<string>('QualityHub');
+  const orgName = user?.organization?.name ?? 'QualiMoji';
 
   useEffect(() => {
     async function loadAlertCount() {
@@ -58,22 +57,11 @@ export function AppSidebar() {
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    async function loadOrg() {
-      try {
-        const { data } = await api.get('/settings/organization');
-        const org = data?.organization ?? data;
-        if (org?.logo_url) setOrgLogo(org.logo_url);
-        if (org?.name) setOrgName(org.name);
-      } catch {
-        // silent
-      }
-    }
-    loadOrg();
-  }, []);
-
-  const navItems = baseNavItems.map((item) => ({
+  const navItems = baseNavItems
+    .filter((item) => item.url !== '/settings' || user?.permissions?.edit_org_questionnaire)
+    .map((item) => ({
     ...item,
+    title: item.url === '/branches' ? terms().Many : item.title,
     badge: item.title === 'Alertes' ? alertCount : 0,
   }));
 
@@ -83,7 +71,7 @@ export function AppSidebar() {
     .join('')
     .toUpperCase() || 'U';
 
-  const roleLabel = user?.role?.replace(/_/g, ' ') || '';
+  const roleLabel = user ? roleName(user.role) : '';
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">
@@ -92,20 +80,14 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel className="px-4 py-6 mb-2">
             <div className="flex items-center gap-2.5">
-              {orgLogo ? (
-                <img src={orgLogo} alt="" className="h-8 w-8 rounded-lg object-contain shrink-0" onError={() => setOrgLogo(null)} />
-              ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary shrink-0">
-                  <Shield className="h-4.5 w-4.5 text-sidebar-primary-foreground" />
-                </div>
-              )}
+              <OrgLogo name={orgName} logoUrl={user?.organization?.logo_url} className="h-8 w-8 text-xs" />
               {!collapsed && (
                 <div>
                   <span className="font-display text-sm font-bold text-sidebar-accent-foreground tracking-tight leading-none block">
                     {orgName}
                   </span>
                   <span className="text-[10px] text-sidebar-foreground/60 leading-none">
-                    Feedback Rating Solution
+                    Satisfaction client
                   </span>
                 </div>
               )}
@@ -120,7 +102,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild>
                     <NavLink
                       to={item.url}
-                      end={item.url === '/'}
+                      end={item.url === '/dashboard'}
                       className="hover:bg-sidebar-accent transition-colors"
                       activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
                     >
@@ -161,7 +143,7 @@ export function AppSidebar() {
               <p className="text-sm font-medium text-sidebar-accent-foreground truncate leading-tight">
                 {user?.name}
               </p>
-              <p className="text-[11px] text-sidebar-foreground/60 capitalize leading-tight">
+              <p className="text-[11px] text-sidebar-foreground/60 leading-tight">
                 {roleLabel}
               </p>
             </div>

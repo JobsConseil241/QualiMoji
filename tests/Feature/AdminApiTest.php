@@ -150,4 +150,18 @@ class AdminApiTest extends TestCase
         $this->app->detectEnvironment(fn () => 'production');
         $this->getJson('/api/branding')->assertJsonPath('demo_accounts', []);
     }
+
+    public function test_a_tab_left_on_another_client_cannot_write_in_the_current_one(): void
+    {
+        $a = $this->makeTenant('A');
+        $b = $this->makeTenant('B');
+        $this->actAs($this->makeUser(null, 'super_admin'));
+        $this->postJson("/api/admin/clients/{$b['org']->id}/enter")->assertOk();
+
+        $this->withHeader('X-Tenant', $a['org']->id)->putJson('/api/settings/organization', ['name' => 'Pirate'])
+            ->assertStatus(409)->assertJsonPath('code', 'no_tenant');
+        $this->assertSame('B', $b['org']->fresh()->name);
+        $this->withHeader('X-Tenant', $b['org']->id)->putJson('/api/settings/organization', ['branch_label_singular' => 'Boutique'])->assertOk();
+        $this->assertSame('Boutique', $b['org']->fresh()->branch_label_singular);
+    }
 }

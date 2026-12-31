@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import App from './App';
+import App from './app';
 import '../css/app.css';
 
 // Initialize theme from localStorage before render to prevent flash

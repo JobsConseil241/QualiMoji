@@ -101,4 +101,15 @@ class ClientProvisionerTest extends TestCase
             ->expectsQuestion('Mot de passe (12 caractères minimum)', 'assez-long-123')->assertSuccessful();
         $this->assertTrue(User::where('email', 'chef@example.test')->sole()->isSuperAdmin());
     }
+
+    public function test_demo_branches_use_the_word_chosen_by_the_client(): void
+    {
+        $result = app(\App\Provisioning\ClientProvisioner::class)->create([
+            'name' => 'Pharmacie', 'template' => 'bank', 'branch_label_singular' => 'Officine', 'branch_label_plural' => 'Officines',
+            'admin_name' => 'Awa', 'admin_email' => 'awa@example.test',
+        ]);
+        foreach ($result['organization']->branches()->pluck('name') as $name) {
+            $this->assertStringStartsWith('Officine ', $name);
+        }
+    }
 }
