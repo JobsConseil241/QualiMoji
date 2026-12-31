@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Tenancy\TenantRule;
+use App\Mail\ClientMail;
 use App\Models\KpiConfig;
 use App\Models\Organization;
 use App\Models\QuestionConfig;
@@ -13,7 +14,7 @@ use App\Models\UserBranchAssignment;
 use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class UserManagementController extends Controller
@@ -103,28 +104,11 @@ class UserManagementController extends Controller
             'details' => ['email' => $user->email, 'full_name' => $user->full_name, 'role' => $validated['role']],
         ]);
 
-        // Send invitation email
-        $org = $request->user()->tenant();
-        $orgName = $org?->name ?? 'QualiMoji';
-
-        try {
-            Mail::send('emails.user-invitation', [
-                'orgName' => $orgName,
-                'fullName' => $user->full_name,
-                'userEmail' => $user->email,
-                'tempPassword' => $tempPassword,
-                'roleLabel' => $this->roleLabel($validated['role'], $org),
-                'loginUrl' => url($org ? "/c/{$org->slug}" : '/login'),
-            ], function ($message) use ($user, $orgName) {
-                $message->to($user->email)
-                    ->subject("{$orgName} — Invitation à rejoindre la plateforme");
-            });
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error("Failed to send invitation email to {$user->email}: {$e->getMessage()}");
-        }
+        $mailSent = $this->sendCredentials($request->user()->tenant(), $user, $tempPassword, $validated['role'], 'Invitation à rejoindre la plateforme');
 
         return response()->json([
             'user' => $user->load('userRole', 'branchAssignments'),
+            'mail_sent' => $mailSent,
         ], 201);
     }
 
@@ -163,27 +147,9 @@ class UserManagementController extends Controller
         }
         $user->update($updateData);
 
-        // Send credentials email if password was reset
+        $mailSent = null;
         if (!empty($validated['password']) && !empty($validated['send_credentials'])) {
-            $org = $request->user()->tenant();
-            $orgName = $org?->name ?? 'QualiMoji';
-            $userRole = $user->userRole?->role ?? 'viewer';
-
-            try {
-                Mail::send('emails.user-invitation', [
-                    'orgName' => $orgName,
-                    'fullName' => $user->full_name,
-                    'userEmail' => $user->email,
-                    'tempPassword' => $validated['password'],
-                    'roleLabel' => $this->roleLabel($userRole, $org),
-                    'loginUrl' => url($org ? "/c/{$org->slug}" : '/login'),
-                ], function ($message) use ($user, $orgName) {
-                    $message->to($user->email)
-                        ->subject("{$orgName} — Vos nouveaux identifiants");
-                });
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error("Failed to send credentials email to {$user->email}: {$e->getMessage()}");
-            }
+            $mailSent = $this->sendCredentials($request->user()->tenant(), $user, $validated['password'], $validated['role'] ?? $user->userRole?->role ?? 'viewer', 'Vos nouveaux identifiants');
         }
 
         if (isset($validated['role'])) {
@@ -230,7 +196,28 @@ class UserManagementController extends Controller
 
         return response()->json([
             'user' => $user->fresh()->load('userRole', 'branchAssignments'),
+            'mail_sent' => $mailSent,
         ]);
+    }
+
+    /** Un échec d'envoi n'annule pas la création : l'écran le signale pour transmettre le mot de passe autrement. */
+    private function sendCredentials(?Organization $org, User $user, string $password, string $role, string $subject): bool
+    {
+        try {
+            ClientMail::send($org, $user->email, $subject, 'emails.user-invitation', [
+                'fullName' => $user->full_name,
+                'userEmail' => $user->email,
+                'tempPassword' => $password,
+                'roleLabel' => $this->roleLabel($role, $org),
+                'loginUrl' => ClientMail::loginUrl($org),
+            ]);
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error("Échec de l'envoi des identifiants (utilisateur {$user->id}) : {$e->getMessage()}");
+
+            return false;
+        }
     }
 
     private function roleLabel(string $role, ?Organization $org): string

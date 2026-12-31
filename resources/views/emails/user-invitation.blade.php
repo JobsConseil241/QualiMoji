@@ -12,9 +12,9 @@
                 <table width="560" cellpadding="0" cellspacing="0" style="background-color:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
                     <!-- Header -->
                     <tr>
-                        <td style="background-color:#0e7490; padding:28px 32px; text-align:center;">
-                            <h1 style="color:#ffffff; margin:0; font-size:22px; font-weight:700;">{{ $orgName }}</h1>
-                            <p style="color:#cffafe; margin:6px 0 0; font-size:13px;">Plateforme Qualité & Satisfaction Client</p>
+                        <td style="border-top:6px solid {{ $brandColor }}; padding:28px 32px 0;">
+                            <h1 style="color:#1e293b; margin:0; font-size:22px; font-weight:700;">{{ $orgName }}</h1>
+                            <p style="color:#64748b; margin:6px 0 0; font-size:13px;">Plateforme Qualité & Satisfaction Client</p>
                         </td>
                     </tr>
 
@@ -32,7 +32,7 @@
                             </p>
 
                             <!-- Credentials box -->
-                            <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0fdfa; border:1px solid #ccfbf1; border-radius:8px; margin:0 0 24px;">
+                            <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; margin:0 0 24px;">
                                 <tr>
                                     <td style="padding:20px;">
                                         <table width="100%" cellpadding="0" cellspacing="0">
@@ -40,13 +40,13 @@
                                                 <td style="color:#64748b; font-size:12px; padding:4px 0; font-weight:600;">EMAIL</td>
                                             </tr>
                                             <tr>
-                                                <td style="color:#0e7490; font-size:15px; padding:2px 0 12px; font-weight:600;">{{ $userEmail }}</td>
+                                                <td style="color:#1e293b; font-size:15px; padding:2px 0 12px; font-weight:600;">{{ $userEmail }}</td>
                                             </tr>
                                             <tr>
                                                 <td style="color:#64748b; font-size:12px; padding:4px 0; font-weight:600;">MOT DE PASSE TEMPORAIRE</td>
                                             </tr>
                                             <tr>
-                                                <td style="color:#0e7490; font-size:15px; padding:2px 0; font-weight:600; font-family:monospace; letter-spacing:1px;">{{ $tempPassword }}</td>
+                                                <td style="color:#1e293b; font-size:15px; padding:2px 0; font-weight:600; font-family:monospace; letter-spacing:1px;">{{ $tempPassword }}</td>
                                             </tr>
                                         </table>
                                     </td>
@@ -57,7 +57,7 @@
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td align="center" style="padding:0 0 24px;">
-                                        <a href="{{ $loginUrl }}" style="display:inline-block; background-color:#0e7490; color:#ffffff; text-decoration:none; padding:12px 32px; border-radius:8px; font-size:14px; font-weight:600;">
+                                        <a href="{{ $loginUrl }}" style="display:inline-block; border:2px solid {{ $brandColor }}; color:#1e293b; text-decoration:none; padding:12px 32px; border-radius:8px; font-size:14px; font-weight:600;">
                                             Se connecter
                                         </a>
                                     </td>

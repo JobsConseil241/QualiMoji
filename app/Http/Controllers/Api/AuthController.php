@@ -9,7 +9,10 @@ use App\Tenancy\Access;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -77,13 +80,37 @@ class AuthController extends Controller
 
     public function forgotPassword(Request $request)
     {
-        $request->validate([
+        $credentials = $request->validate(['email' => 'required|string|email']);
+
+        // Après la réponse : sa durée ne révèle pas si le compte existe.
+        dispatch(fn () => Password::sendResetLink([...$credentials, 'is_active' => true]))->afterResponse();
+
+        return response()->json(['message' => 'Si un compte existe avec cet email, un lien de réinitialisation a été envoyé.']);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $credentials = $request->validate([
+            'token' => 'required|string',
             'email' => 'required|string|email',
+            'password' => 'required|string|min:8|confirmed',
         ]);
 
-        // In a real app, send password reset email here
-        // For now, just return success
-        return response()->json(['message' => 'Si un compte existe avec cet email, un lien de réinitialisation a été envoyé.']);
+        $user = null;
+        $status = Password::reset([...$credentials, 'is_active' => true], function (User $account, string $password) use (&$user) {
+            $user = $account;
+            $account->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+            // Ferme les sessions ouvertes ailleurs.
+            $account->tokens()->delete();
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table'))->where('user_id', $account->id)->delete();
+            }
+        });
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages(['email' => ['Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.']]);
+        }
+
+        return response()->json(['login_path' => $user->organization ? "/c/{$user->organization->slug}" : '/login']);
     }
 
     public function me(Request $request)

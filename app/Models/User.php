@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Mail\ClientMail;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -88,6 +89,15 @@ class User extends Authenticatable
     public function auditLogs()
     {
         return $this->hasMany(AuditLog::class, 'actor_id');
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        ClientMail::send($this->organization, $this->email, 'Nouveau mot de passe', 'emails.password-reset', [
+            'fullName' => $this->full_name ?? $this->name,
+            'minutes' => config('auth.passwords.users.expire'),
+            'resetUrl' => ClientMail::url('/reset-password?'.http_build_query(['token' => $token, 'email' => $this->email])),
+        ]);
     }
 
     public function getRoleAttribute()

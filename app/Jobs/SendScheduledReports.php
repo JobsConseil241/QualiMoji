@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Mail\ClientMail;
+use App\Models\Organization;
 use App\Models\ReportSchedule;
 use App\Models\ReportHistory;
 use Illuminate\Bus\Queueable;
@@ -9,7 +11,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
@@ -63,17 +64,14 @@ class SendScheduledReports implements ShouldQueue
         // Send emails to recipients
         foreach ($schedule->recipients as $email) {
             try {
-                Mail::send('emails.alert-notification', [
+                ClientMail::send(Organization::find($schedule->organization_id), $email, "Rapport {$schedule->name}", 'emails.alert-notification', [
                     'type' => 'scheduled_report',
                     'data' => [
                         'schedule_name' => $schedule->name,
                         'period_start' => $periodStart->format('d/m/Y'),
                         'period_end' => $periodEnd->format('d/m/Y'),
                     ],
-                ], function ($message) use ($email, $schedule) {
-                    $message->to($email)
-                        ->subject("QualiMoji - Rapport: {$schedule->name}");
-                });
+                ]);
             } catch (\Exception $e) {
                 Log::error("Failed to send report email to {$email}: {$e->getMessage()}");
             }

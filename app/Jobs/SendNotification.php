@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Mail\ClientMail;
 use App\Models\Branch;
 use App\Models\NotificationConfig;
 use App\Models\NotificationLog;
@@ -11,7 +12,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -121,16 +121,14 @@ class SendNotification implements ShouldQueue
         foreach ($recipients as $email) {
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) continue;
 
-            Mail::send('emails.alert-notification', [
+            ClientMail::send($this->branch->organization, $email, $subject, 'emails.alert-notification', [
                 'type' => $this->type,
                 'typeLabel' => $this->getTypeLabel(),
                 'branch' => $this->branch,
                 'data' => $this->data,
                 'user' => $user,
                 'messageText' => $messageText,
-            ], function ($message) use ($email, $subject) {
-                $message->to($email)->subject($subject);
-            });
+            ]);
 
             NotificationLog::create([
                 'alert_id' => $this->alertId,
@@ -212,8 +210,7 @@ class SendNotification implements ShouldQueue
 
     private function buildSubject(): string
     {
-        $orgName = $this->branch->organization?->name ?? 'QualiMoji';
-        return "{$orgName} - Alerte: {$this->getTypeLabel()} ({$this->branch->name})";
+        return "Alerte, {$this->getTypeLabel()} ({$this->branch->name})";
     }
 
     private function buildMessage(): string

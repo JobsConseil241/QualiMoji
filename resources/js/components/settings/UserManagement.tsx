@@ -175,7 +175,7 @@ export default function UserManagement() {
 
     setSaving(true);
     try {
-      await api.post('/settings/users/invite', {
+      const { data } = await api.post('/settings/users/invite', {
         email: form.email,
         full_name: form.full_name || form.email,
         password: form.password,
@@ -184,7 +184,8 @@ export default function UserManagement() {
         branch_ids: form.role === 'branch_director' ? form.branch_ids : [],
       });
 
-      toast.success('Invitation envoyée avec succès');
+      if (data.mail_sent) toast.success('Compte créé, invitation envoyée');
+      else toast.warning("Compte créé, mais l'e-mail n'est pas parti. Transmettez le mot de passe vous-même.");
       setShowDialog(false);
       setForm(emptyForm);
       setEditingUserId(null);
@@ -213,9 +214,10 @@ export default function UserManagement() {
         payload.password = form.password;
         payload.send_credentials = true;
       }
-      await api.put(`/settings/users/${editingUserId}`, payload);
+      const { data } = await api.put(`/settings/users/${editingUserId}`, payload);
 
-      toast.success(form.password.trim() ? 'Utilisateur mis à jour — email envoyé avec les nouveaux identifiants' : 'Utilisateur mis à jour');
+      if (data.mail_sent === false) toast.warning("Utilisateur mis à jour, mais l'e-mail n'est pas parti. Transmettez le mot de passe vous-même.");
+      else toast.success(data.mail_sent ? 'Utilisateur mis à jour, identifiants envoyés' : 'Utilisateur mis à jour');
       setShowDialog(false);
       setShowPasswordField(false);
       setEditingUserId(null);
@@ -242,8 +244,9 @@ export default function UserManagement() {
     }
     setResetPwSaving(true);
     try {
-      await api.put(`/settings/users/${resetPwUser.id}`, { password: resetPwValue, send_credentials: true });
-      toast.success('Mot de passe réinitialisé — email envoyé à ' + resetPwUser.email);
+      const { data } = await api.put(`/settings/users/${resetPwUser.id}`, { password: resetPwValue, send_credentials: true });
+      if (data.mail_sent) toast.success(`Mot de passe changé, e-mail envoyé à ${resetPwUser.email}`);
+      else toast.warning("Mot de passe changé, mais l'e-mail n'est pas parti. Transmettez-le vous-même.");
       setResetPwUser(null);
     } catch (err: any) {
       toast.error(err.response?.data?.message || err.message || 'Erreur');

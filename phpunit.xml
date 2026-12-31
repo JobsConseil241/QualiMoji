@@ -29,6 +29,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <!-- Jamais le vrai fournisseur WhatsApp depuis les tests. -->
+        <env name="QUALIMOJI_DEMO_LOGIN" value="false" force="true"/>
         <env name="WHATSAPP_API_URL" value="" force="true"/>
         <env name="WHATSAPP_API_TOKEN" value="" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
