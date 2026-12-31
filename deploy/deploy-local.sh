@@ -7,7 +7,7 @@ set -euo pipefail
 SSH_HOST="${SSH_HOST:-deploy@93.127.163.169}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/comilog_deploy}"
 DEPLOY_PATH="${DEPLOY_PATH:-/opt/qualimoji}"
-APP_URL="${APP_URL:-https://qualimoji.jobs-conseil.host}"
+APP_URL="${APP_URL:-https://qualimoji.jobs-conseil.tech}"
 SSH=(-i "$SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
 
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"

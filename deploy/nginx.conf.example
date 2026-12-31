@@ -2,7 +2,7 @@
 # Adapter le socket PHP-FPM (php8.4-fpm.sock) à la version installée sur le VPS
 server {
     listen 80;
-    server_name qualimoji.jobs-conseil.host;
+    server_name qualimoji.jobs-conseil.tech;
 
     access_log /var/log/nginx/qualimoji.access.log;
     error_log  /var/log/nginx/qualimoji.error.log;

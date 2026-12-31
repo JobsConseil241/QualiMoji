@@ -4,7 +4,7 @@
 set -euo pipefail
 
 APP=qualimoji
-DOMAIN=qualimoji.jobs-conseil.host
+DOMAIN=qualimoji.jobs-conseil.tech
 IP=93.127.163.169
 ROOT=/opt/$APP
 ENV_FILE=$ROOT/shared/.env
