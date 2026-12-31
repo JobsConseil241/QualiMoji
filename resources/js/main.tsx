@@ -1,11 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import App from './app';
 import '../css/app.css';
+import { applyTheme, prefersDark } from './lib/theme';
 
 // Initialize theme from localStorage before render to prevent flash
-const stored = localStorage.getItem('theme');
-if (stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    document.documentElement.classList.add('dark');
-}
+applyTheme(prefersDark());
 
 createRoot(document.getElementById('root')!).render(<App />);

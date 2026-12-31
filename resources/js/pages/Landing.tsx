@@ -9,6 +9,10 @@ import { SECTORS } from '@/components/landing/sectors';
 import { applyBrand } from '@/lib/brandTheme';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
+import { useLightPage } from '@/lib/theme';
+
+const CONTACT = 'infos@jobs-conseil.com';
+const DEMO = `mailto:${CONTACT}?subject=${encodeURIComponent('Demande de démonstration QualiMoji')}&body=${encodeURIComponent('Bonjour,\r\n\r\nJe souhaite une démonstration de QualiMoji.\r\n\r\nEntreprise :\r\nNombre de lieux :\r\nTéléphone :\r\n')}`;
 
 const STEPS = [
   ['Le client donne son avis', "Il touche un visage et choisit un motif, sur une tablette à l'accueil ou sur son téléphone avec un QR code. Si le réseau coupe, la borne garde les avis et les envoie plus tard."],
@@ -25,6 +29,7 @@ const ROLES = [
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
 
 export default function Landing() {
+  useLightPage();
   const user = useAuthStore((state) => state.user);
   const target = user?.home ?? '/login';
   const [sector, setSector] = useState(SECTORS[0]);
@@ -110,16 +115,22 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-8 px-5 py-20 md:flex-row md:items-center">
+      <section id="demonstration" className="mx-auto flex w-full max-w-6xl scroll-mt-20 flex-col items-start justify-between gap-8 px-5 py-20 md:flex-row md:items-center">
         <div>
           <h2 className="font-display text-3xl font-bold tracking-tight">Un espace à votre image</h2>
           <p className="mt-3 max-w-[56ch] leading-relaxed text-foreground/75">
             JOBS Conseil prépare votre espace avec votre logo, vos couleurs, vos lieux et vos questions. Vos données restent séparées de celles des autres entreprises.
           </p>
+          <p className="mt-3 text-foreground/75">Écrivez-nous à <a href={`mailto:${CONTACT}`} className={cn('rounded font-medium text-primary underline underline-offset-4 focus-visible:ring-ring', focus)}>{CONTACT}</a></p>
         </div>
-        <Link to={target} className={cn('inline-flex min-h-12 shrink-0 items-center rounded-full bg-primary px-7 font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-ring', focus)}>
-          Accéder à mon espace
-        </Link>
+        <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto">
+          <a href={DEMO} className={cn('inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-7 font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-ring', focus)}>
+            Demander une démonstration
+          </a>
+          <Link to={target} className={cn('inline-flex min-h-12 items-center justify-center rounded-full border border-foreground/20 px-7 font-medium transition-colors hover:bg-foreground/5 focus-visible:ring-ring', focus)}>
+            Accéder à mon espace
+          </Link>
+        </div>
       </section>
 
       </div>

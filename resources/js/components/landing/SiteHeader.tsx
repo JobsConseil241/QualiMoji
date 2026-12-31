@@ -9,6 +9,7 @@ const LINKS = [
   ['essai', 'Essayer'],
   ['parcours', 'Fonctionnement'],
   ['equipes', 'Vos équipes'],
+  ['demonstration', 'Démonstration'],
 ] as const;
 
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current';
@@ -37,7 +38,8 @@ export default function SiteHeader({ target, connected }: { target: string; conn
       setOnHero(!hero || hero.getBoundingClientRect().bottom > 52);
       const line = window.innerHeight * 0.4;
       const current = LINKS.filter(([id]) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line).pop();
-      setActive(window.scrollY > 40 && current ? current[0] : null);
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      setActive(window.scrollY > 40 && current ? (atEnd ? 'demonstration' : current[0]) : null);
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
@@ -80,7 +82,7 @@ export default function SiteHeader({ target, connected }: { target: string; conn
           </nav>
 
           <div className="flex items-center gap-1">
-            <Link to={target} className={cn('inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold transition-colors', focus,
+            <Link to={target} className={cn('inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold sm:px-5 transition-colors', focus,
               onHero ? 'bg-white text-slate-900 hover:bg-white/90' : 'bg-foreground text-background hover:bg-foreground/85')}>
               {connected ? 'Mon espace' : 'Se connecter'}
             </Link>
