@@ -14,11 +14,17 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 [ "$(id -u)" = 0 ] || { echo "À lancer en root." >&2; exit 1; }
 
 echo "==> Dossiers"
-mkdir -p $ROOT/releases $ROOT/shared/storage
-chown deploy:www-data $ROOT $ROOT/releases $ROOT/shared $ROOT/shared/storage
-chmod 2775 $ROOT $ROOT/releases $ROOT/shared $ROOT/shared/storage
-setfacl -R -m u:www-data:rwX -m u:deploy:rwX $ROOT/shared/storage
-setfacl -dR -m u:www-data:rwX -m u:deploy:rwX $ROOT/shared/storage
+# Le serveur web (www-data) lit le code mais n'écrit que dans storage ; les autres comptes ne lisent rien.
+for dir in $ROOT $ROOT/releases $ROOT/shared; do
+    [ ! -L $dir ] || { echo "$dir est un lien symbolique : arrêt." >&2; exit 1; }
+    [ -d $dir ] || install -d -o deploy -g www-data -m 2750 $dir
+done
+[ ! -L $ROOT/shared/storage ] || { echo "storage est un lien symbolique : arrêt." >&2; exit 1; }
+if [ ! -d $ROOT/shared/storage ]; then
+    install -d -o deploy -g www-data -m 2770 $ROOT/shared/storage
+    setfacl -m u:www-data:rwX -m u:deploy:rwX $ROOT/shared/storage
+    setfacl -d -m u:www-data:rwX -m u:deploy:rwX $ROOT/shared/storage
+fi
 
 if [ -f $ENV_FILE ]; then
     echo "==> .env déjà présent, conservé"

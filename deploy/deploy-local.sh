@@ -40,9 +40,12 @@ echo "==> Envoi de la version $RELEASE"
 ssh "${SSH[@]}" "$SSH_HOST" "mkdir '$DEPLOY_PATH/releases/$RELEASE'"
 scp -q "${SSH[@]}" "$WORK/release.tar.gz" "$SSH_HOST:$DEPLOY_PATH/releases/$RELEASE.tar.gz"
 ssh "${SSH[@]}" "$SSH_HOST" "set -e
+    umask 027
     cd '$DEPLOY_PATH/releases/$RELEASE'
     tar -xzf '../$RELEASE.tar.gz'
     rm '../$RELEASE.tar.gz'
+    # Lecture seule pour www-data, rien pour les autres ; g+s : les caches générés restent lisibles par PHP-FPM.
+    chgrp -R www-data . && chmod -R g+rX,g-w,o-rwx . && find . -type d -exec chmod g+s {} +
     bash deploy/activate.sh '$DEPLOY_PATH' '$RELEASE'"
 
 for _ in 1 2 3 4 5; do
