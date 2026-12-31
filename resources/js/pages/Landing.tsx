@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import KioskDemo from '@/components/landing/KioskDemo';
+import PlatformStats from '@/components/landing/PlatformStats';
 import { SECTORS } from '@/components/landing/sectors';
 import { applyBrand } from '@/lib/brandTheme';
 import { cn } from '@/lib/utils';
@@ -70,6 +71,8 @@ export default function Landing() {
           <div className="mt-7"><KioskDemo key={sector.key} sector={sector} /></div>
         </main>
       </div>
+
+      <PlatformStats />
 
       <section id="parcours" className="mx-auto grid w-full max-w-6xl scroll-mt-6 gap-10 px-5 py-20 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:py-28">
         <h2 className="max-w-[16ch] text-balance font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">De l'avis du client à la correction</h2>

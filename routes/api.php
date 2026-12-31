@@ -23,6 +23,7 @@ Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->m
 
 // ── Public Branding ──
 Route::get('/branding/{slug?}', [SettingsController::class, 'publicBranding']);
+Route::get('/stats', \App\Http\Controllers\Api\PublicStatsController::class)->middleware('throttle:60,1');
 
 // ── Public Kiosk Routes ──
 Route::prefix('kiosk')->group(function () {
