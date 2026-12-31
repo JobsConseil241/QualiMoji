@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Tenancy\Access;
 use App\Tenancy\TenantRule;
 use App\Models\Branch;
+use App\Models\KpiConfig;
 use App\Models\Feedback;
 use App\Models\Alert;
 use App\Models\AuditLog;
@@ -282,6 +283,8 @@ class BranchController extends Controller
             'details' => ['name' => $branch->name],
         ]);
 
+        // Pas de clé étrangère : une surcharge orpheline bloquerait l'enregistrement des seuils.
+        KpiConfig::where('branch_id', $branch->id)->delete();
         $branch->delete();
 
         return response()->json(['message' => 'Branch deleted successfully']);

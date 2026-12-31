@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Tenancy\TenantRule;
+use App\Models\KpiConfig;
 use App\Models\Organization;
+use App\Models\QuestionConfig;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Models\UserBranchAssignment;
@@ -149,6 +151,8 @@ class UserManagementController extends Controller
         ]);
 
         $this->guardAdminAccounts($request, $validated['role'] ?? null, $user);
+        // Un administrateur ne peut pas se couper lui-même l'accès.
+        abort_if($user->is($request->user()) && (($validated['is_active'] ?? true) === false || ! in_array($validated['role'] ?? $user->role, [null, $user->role], true)), 422, 'Vous ne pouvez ni désactiver votre compte ni changer votre propre rôle.');
 
         $updateData = collect($validated)->only(['name', 'full_name', 'email', 'is_active'])->reject(fn ($v) => $v === null)->toArray();
         if (isset($validated['full_name'])) {
@@ -245,7 +249,7 @@ class UserManagementController extends Controller
     /** Seul un administrateur peut toucher à un compte administrateur ou attribuer ce rôle. */
     private function guardAdminAccounts(Request $request, ?string $newRole, ?User $target = null): void
     {
-        $concernsAdmin = $newRole === 'admin' || $target?->userRole?->role === 'admin';
+        $concernsAdmin = $newRole === 'admin' || in_array($target?->userRole?->role, ['admin', 'owner'], true);
 
         abort_if($concernsAdmin && ! $request->user()->hasRole('admin'), 403, 'Seul un administrateur peut gérer les comptes administrateurs.');
     }
@@ -253,6 +257,11 @@ class UserManagementController extends Controller
     public function destroy(Request $request, User $user)
     {
         $this->guardAdminAccounts($request, null, $user);
+        abort_if($user->is($request->user()), 422, 'Vous ne pouvez pas supprimer votre propre compte.');
+
+        // Ces réglages appartiennent à l'entreprise : sans cela, la clé étrangère les effacerait avec le compte.
+        QuestionConfig::where('user_id', $user->id)->update(['user_id' => $request->user()->id]);
+        KpiConfig::where('user_id', $user->id)->update(['user_id' => $request->user()->id]);
 
         AuditLog::create([
             'actor_id' => $request->user()->id,

@@ -1,6 +1,0 @@
-import{y as i,j as o}from"./main-nZW75cqo.js";/**
- * @license lucide-react v0.577.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */const l=[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",key:"1r0f0z"}],["circle",{cx:"12",cy:"10",r:"3",key:"ilqhr7"}]],n=i("map-pin",l),h={very_happy:{color:"#16A34A",mouth:"M 25,62 Q 50,85 75,62"},happy:{color:"#86EFAC",mouth:"M 28,60 Q 50,75 72,60"},neutral:{color:"#FACC15",mouth:"M 28,68 L 72,68"},unhappy:{color:"#FCA5A5",mouth:"M 28,72 Q 50,58 72,72"},very_unhappy:{color:"#DC2626",mouth:"M 25,75 Q 50,55 75,75"}},s={color:"#6B7280",mouth:"M 30,65 L 70,65"};function p({sentiment:e,size:c=80,className:t}){const r=h[e]||s;return o.jsxs("svg",{width:c,height:c,viewBox:"0 0 100 100",className:t,"aria-hidden":"true",children:[o.jsx("circle",{cx:"50",cy:"50",r:"46",fill:r.color}),o.jsx("ellipse",{cx:"35",cy:"40",rx:"5",ry:"6",fill:"white"}),o.jsx("ellipse",{cx:"65",cy:"40",rx:"5",ry:"6",fill:"white"}),o.jsx("path",{d:r.mouth,fill:"none",stroke:"white",strokeWidth:"4",strokeLinecap:"round"})]})}export{n as M,h as S,p as a};

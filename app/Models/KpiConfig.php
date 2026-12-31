@@ -48,6 +48,16 @@ class KpiConfig extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** Enregistre une valeur et retire les doublons laissés par l'ancien fonctionnement (une ligne par utilisateur). */
+    public static function put(string $organizationId, ?string $branchId, string $key, mixed $value, User $user): self
+    {
+        $scope = ['organization_id' => $organizationId, 'branch_id' => $branchId, 'config_key' => $key];
+        $config = static::updateOrCreate($scope, ['user_id' => $user->id, 'config_value' => $value]);
+        static::where($scope)->whereKeyNot($config->id)->delete();
+
+        return $config;
+    }
+
     /**
      * Get the effective config for a branch: branch-specific first, then org default.
      */
@@ -57,6 +67,7 @@ class KpiConfig extends Model
         $config = static::where('organization_id', $organizationId)
             ->where('branch_id', $branchId)
             ->where('config_key', $configKey)
+            ->latest('updated_at')
             ->first();
 
         if ($config) return $config;
@@ -65,6 +76,7 @@ class KpiConfig extends Model
         return static::where('organization_id', $organizationId)
             ->whereNull('branch_id')
             ->where('config_key', $configKey)
+            ->latest('updated_at')
             ->first();
     }
 }

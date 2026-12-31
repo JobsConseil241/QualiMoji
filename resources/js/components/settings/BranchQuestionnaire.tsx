@@ -20,7 +20,7 @@ export function BranchQuestionnaire({ branchId }: { branchId: string }) {
 
   useEffect(() => { load().catch(() => setBranch(null)); }, [load]);
 
-  const setMode = async (mode: QuestionnaireMode) => {
+  const setMode = async (mode: QuestionnaireMode | null) => {
     try {
       await api.put('/settings/questionnaire-mode', { mode, branch_id: branchId });
       await load();
@@ -35,7 +35,7 @@ export function BranchQuestionnaire({ branchId }: { branchId: string }) {
     <>
       <BranchOverridePanel
         orgMode={orgMode} branches={[branch]}
-        onOverride={(_, mode) => setMode(mode)} onRestoreInherit={() => setMode(orgMode)}
+        onOverride={(_, mode) => setMode(mode)} onRestoreInherit={() => setMode(null)}
         onEditContent={(_, mode) => setEditing(mode)}
       />
       {editing && (

@@ -49,7 +49,7 @@ class CheckKpiThresholds implements ShouldQueue
         $enabled = $value['enabled'] ?? true;
         if (!$enabled) return;
 
-        $negativeCount = Feedback::where('branch_id', $branch->id)
+        $negativeCount = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
             ->whereIn('sentiment', ['unhappy', 'very_unhappy'])
             ->where('created_at', '>=', Carbon::now()->subHours($period))
             ->count();
@@ -135,7 +135,7 @@ class CheckKpiThresholds implements ShouldQueue
         if (!$enabled) return;
 
         // Récupérer les N derniers feedbacks
-        $lastFeedbacks = Feedback::where('branch_id', $branch->id)
+        $lastFeedbacks = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
             ->orderByDesc('created_at')
             ->limit($threshold)
             ->pluck('sentiment');
@@ -187,7 +187,7 @@ class CheckKpiThresholds implements ShouldQueue
 
         if ($currentRate > 0 && $currentRate < $threshold) {
             // Minimum de feedbacks pour que ce soit significatif
-            $minFeedbacks = Feedback::where('branch_id', $branch->id)
+            $minFeedbacks = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
                 ->where('created_at', '>=', Carbon::now()->subDays(30))
                 ->count();
 
@@ -225,7 +225,7 @@ class CheckKpiThresholds implements ShouldQueue
         $enabled = $value['enabled'] ?? false; // désactivé par défaut
         if (!$enabled) return;
 
-        $lastFeedback = Feedback::where('branch_id', $branch->id)
+        $lastFeedback = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
             ->orderByDesc('created_at')
             ->first();
 
@@ -255,7 +255,7 @@ class CheckKpiThresholds implements ShouldQueue
 
     private function getSatisfactionRate(Branch $branch, int $hoursBack, int $hoursStart = 0): float
     {
-        $query = Feedback::where('branch_id', $branch->id)
+        $query = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
             ->where('created_at', '>=', Carbon::now()->subHours($hoursBack));
 
         if ($hoursStart > 0) {

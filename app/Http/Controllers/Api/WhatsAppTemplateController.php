@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Tenancy\Access;
+use App\Models\AuditLog;
 use App\Models\KioskConfig;
 use App\Models\WhatsappLog;
 use Illuminate\Http\Request;
@@ -56,6 +57,7 @@ class WhatsAppTemplateController extends Controller
             $templates['whatsapp_thankyou'] = $validated['whatsapp_thankyou'] ?? '';
             $templates['whatsapp_followup'] = $validated['whatsapp_followup'] ?? '';
             $config->update(['message_templates' => $templates]);
+            AuditLog::record($request->user(), 'whatsapp_templates.updated', 'kiosk_config', $config->id);
         }
 
         return response()->json(['message' => 'Templates saved successfully']);

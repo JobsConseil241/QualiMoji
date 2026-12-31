@@ -6,6 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { fetchAlerts, markAlertAsRead as apiMarkRead, markAllAlertsAsRead as apiMarkAll } from '@/services/dataService';
+import { useAuthStore } from '@/stores/authStore';
 import type { Alert } from '@/types';
 
 const iconMap: Record<string, typeof AlertTriangle> = {
@@ -33,6 +34,7 @@ const colorMap: Record<string, string> = {
 };
 
 export function NotificationDropdown() {
+  const canTreat = useAuthStore((state) => state.user?.permissions.treat_feedback ?? false);
   const [open, setOpen] = useState(false);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const ref = useRef<HTMLDivElement>(null);
@@ -97,7 +99,7 @@ export function NotificationDropdown() {
         <div className="absolute right-0 top-full mt-2 w-96 bg-card border border-border rounded-xl shadow-lg z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 slide-in-from-top-2">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h3 className="font-display font-semibold text-sm">Notifications</h3>
-            {unreadCount > 0 && (
+            {canTreat && unreadCount > 0 && (
               <Button variant="ghost" size="sm" className="text-xs h-7" onClick={markAllRead}>
                 <Check className="h-3 w-3 mr-1" />
                 Tout lire
@@ -114,7 +116,7 @@ export function NotificationDropdown() {
                 return (
                   <div key={alert.id}>
                     <button
-                      onClick={() => markAsRead(alert.id)}
+                      onClick={() => canTreat && markAsRead(alert.id)}
                       className={cn(
                         'w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors flex items-start gap-3',
                         !alert.isRead && 'bg-primary/5'

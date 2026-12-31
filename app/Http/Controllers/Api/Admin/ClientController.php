@@ -41,7 +41,7 @@ class ClientController extends Controller
             'with_demo' => 'boolean',
             'admin_name' => 'required|string|max:255',
             'admin_email' => 'required|email|max:255|unique:users,email',
-            'logo' => 'nullable|image|max:2048',
+            'logo' => 'nullable|mimes:jpg,jpeg,png,webp|max:2048',
         ], $this->messages());
 
         if ($request->hasFile('logo')) {
@@ -79,7 +79,7 @@ class ClientController extends Controller
 
     public function uploadLogo(Request $request, Organization $organization)
     {
-        $request->validate(['logo' => 'required|image|max:2048']);
+        $request->validate(['logo' => 'required|mimes:jpg,jpeg,png,webp|max:2048']);
         $organization->update(['logo_url' => $this->storeLogo($request)]);
         $this->audit($request, $organization, 'client.logo_updated');
 

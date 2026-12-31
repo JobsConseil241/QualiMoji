@@ -17,6 +17,7 @@ import {
   getBranchKioskConfig,
   saveGlobalKioskConfig,
   saveBranchKioskConfig,
+  toKioskConfig,
   type KioskConfigData,
   type ScreensaverSlide,
 } from '@/services/kioskConfigService';
@@ -57,28 +58,7 @@ export default function KioskSettings() {
           getGlobalKioskConfig(),
           fetchBranches(),
         ]);
-        if (globalCfg) setConfig({
-          ...DEFAULTS,
-          ...globalCfg,
-          // Map snake_case from API to camelCase
-          welcomeMessage: globalCfg.welcomeMessage ?? globalCfg.welcome_message ?? DEFAULTS.welcomeMessage,
-          startButtonText: globalCfg.startButtonText ?? globalCfg.start_button_text ?? DEFAULTS.startButtonText,
-          inactivityTimeout: globalCfg.inactivityTimeout ?? globalCfg.inactivity_timeout ?? DEFAULTS.inactivityTimeout,
-          screensaverDelay: globalCfg.screensaverDelay ?? globalCfg.screensaver_delay ?? DEFAULTS.screensaverDelay,
-          autoResetDelay: globalCfg.autoResetDelay ?? globalCfg.auto_reset_delay ?? DEFAULTS.autoResetDelay,
-          screensaverEnabled: globalCfg.screensaverEnabled ?? globalCfg.screensaver_enabled ?? DEFAULTS.screensaverEnabled,
-          soundsEnabled: globalCfg.soundsEnabled ?? globalCfg.sounds_enabled ?? DEFAULTS.soundsEnabled,
-          hapticEnabled: globalCfg.hapticEnabled ?? globalCfg.haptic_enabled ?? DEFAULTS.hapticEnabled,
-          offlineModeEnabled: globalCfg.offlineModeEnabled ?? globalCfg.offline_mode_enabled ?? DEFAULTS.offlineModeEnabled,
-          screensaverSlides: (globalCfg.screensaverSlides ?? globalCfg.screensaver_slides ?? DEFAULTS.screensaverSlides).map((s: any) => ({
-            id: s.id ?? crypto.randomUUID(),
-            imageUrl: s.imageUrl ?? s.image_url ?? '',
-            title: s.title ?? '',
-            subtitle: s.subtitle ?? '',
-            order: s.order ?? 0,
-          })),
-          footerText: globalCfg.footerText ?? globalCfg.footer_text ?? DEFAULTS.footerText,
-        });
+        if (globalCfg) setConfig(toKioskConfig(globalCfg, DEFAULTS));
         setBranches(branchList);
       } catch (err: any) {
         toast({ title: 'Erreur', description: err.message, variant: 'destructive' });
@@ -93,13 +73,13 @@ export default function KioskSettings() {
     if (!selectedBranch || !perBranch) { setBranchConfig(null); return; }
     (async () => {
       const cfg = await getBranchKioskConfig(selectedBranch);
-      setBranchConfig(cfg || { ...config, branchId: selectedBranch });
+      setBranchConfig({ ...(cfg ? toKioskConfig(cfg, DEFAULTS) : config), branchId: selectedBranch });
     })();
   }, [selectedBranch, perBranch]);
 
   const activeConfig = perBranch && branchConfig ? branchConfig : config;
   const setActiveConfig = perBranch && branchConfig
-    ? (updater: (prev: KioskConfigData) => KioskConfigData) => setBranchConfig(updater)
+    ? (updater: (prev: KioskConfigData) => KioskConfigData) => setBranchConfig((prev) => updater(prev ?? config))
     : (updater: (prev: KioskConfigData) => KioskConfigData) => setConfig(updater);
 
   const update = useCallback((field: keyof KioskConfigData, value: any) => {

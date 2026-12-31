@@ -30,9 +30,9 @@ class SendNotification implements ShouldQueue
     public function handle(): void
     {
         $org = $this->branch->organization;
-        if (!$org) return;
+        if (!$org || !$org->is_active) return;
 
-        $users = User::where('organization_id', $org->id)->get();
+        $users = User::where('organization_id', $org->id)->where('is_active', true)->get();
 
         foreach ($users as $user) {
             $configs = NotificationConfig::where('user_id', $user->id)

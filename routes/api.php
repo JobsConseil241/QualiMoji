@@ -17,7 +17,7 @@ use App\Http\Controllers\Api\WhatsAppTemplateController;
 use App\Http\Controllers\Api\ZoneController;
 
 // ── Public Auth Routes ──
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 
 // ── Public Branding ──

@@ -182,8 +182,8 @@ export default function Settings() {
         branch_overrides: scopeMode === 'per_branch' ? branchOverrides : {},
       });
 
-      // Save notification config
-      await api.post('/settings/notifications', {
+      // Préférences personnelles : sans objet pour un superadmin entré chez un client
+      if (!user?.entered_tenant) await api.post('/settings/notifications', {
         channels: channels.map(ch => ({
           channel: ch.channel,
           is_enabled: ch.enabled,
@@ -200,7 +200,7 @@ export default function Settings() {
     } finally {
       setSaving(false);
     }
-  }, [thresholds, channels, prefs, scopeMode, branchOverrides, toast]);
+  }, [thresholds, channels, prefs, scopeMode, branchOverrides, toast, user?.entered_tenant]);
 
   /* helpers */
   const updateThreshold = (key: string, updates: Partial<AlertThreshold>) => {
@@ -252,7 +252,9 @@ export default function Settings() {
             <TabsTrigger value="espaces" className="gap-1.5"><LayoutGrid className="h-3.5 w-3.5" /> Espaces</TabsTrigger>
           )}
           <TabsTrigger value="kiosk" className="gap-1.5"><Monitor className="h-3.5 w-3.5" /> Kiosk</TabsTrigger>
-          <TabsTrigger value="notifications" className="gap-1.5"><Bell className="h-3.5 w-3.5" /> Notifications</TabsTrigger>
+          {!user?.entered_tenant && (
+            <TabsTrigger value="notifications" className="gap-1.5"><Bell className="h-3.5 w-3.5" /> Notifications</TabsTrigger>
+          )}
           {isAdmin && (
             <TabsTrigger value="users" className="gap-1.5"><Users className="h-3.5 w-3.5" /> Utilisateurs</TabsTrigger>
           )}

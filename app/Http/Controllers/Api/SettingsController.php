@@ -141,6 +141,7 @@ class SettingsController extends Controller
         $org = Organization::find($user->tenantId());
 
         $branches = Branch::where('organization_id', $user->tenantId())
+            ->when(! Access::seesWholeCompany($user), fn ($q) => $q->whereIn('id', Access::branchIds($user)))
             ->get(['id', 'name', 'questionnaire_mode'])
             ->map(fn ($b) => [
                 'branch_id' => $b->id,
@@ -158,7 +159,8 @@ class SettingsController extends Controller
     {
         $user = $request->user();
         $validated = $request->validate([
-            'mode' => 'required|in:quadrimoji,open',
+            // Un mode nul, pour une agence, rétablit celui de l'entreprise.
+            'mode' => 'present|nullable|required_without:branch_id|in:quadrimoji,open',
             'branch_id' => ['nullable', 'string', TenantRule::exists('branches')],
             'wipe_other_mode_config' => 'nullable|boolean',
         ]);
@@ -403,7 +405,10 @@ class SettingsController extends Controller
 
     public function getKpiConfigs(Request $request)
     {
-        $configs = KpiConfig::where('organization_id', $request->user()->tenantId())->get();
+        $configs = KpiConfig::where('organization_id', $request->user()->tenantId())
+            ->where(fn ($q) => $q->whereNull('branch_id')->orWhereIn('branch_id', Access::branchIds($request->user())))
+            ->latest('updated_at')
+            ->get();
 
         return response()->json(['kpi_configs' => $configs]);
     }
@@ -436,15 +441,10 @@ class SettingsController extends Controller
 
         $saved = [];
         foreach ($validated['configs'] as $config) {
-            $saved[] = KpiConfig::updateOrCreate(
-                [
-                    'organization_id' => $user->tenantId(),
-                    'config_key' => $config['config_key'],
-                    'branch_id' => $config['branch_id'] ?? null,
-                ],
-                ['user_id' => $user->id, 'config_value' => $config['config_value']]
-            );
+            $saved[] = KpiConfig::put($user->tenantId(), $config['branch_id'] ?? null, $config['config_key'], $config['config_value'], $user);
         }
+
+        AuditLog::record($user, 'kpi_configs.updated', 'organization', $user->tenantId(), ['keys' => array_column($validated['configs'], 'config_key')]);
 
         return response()->json(['kpi_configs' => $saved]);
     }
@@ -453,7 +453,7 @@ class SettingsController extends Controller
 
     public function getNotificationConfigs(Request $request)
     {
-        $configs = NotificationConfig::where('user_id', $request->user()->id)->get();
+        $configs = $request->user()->isSuperAdmin() ? [] : NotificationConfig::where('user_id', $request->user()->id)->get();
 
         return response()->json(['notification_configs' => $configs]);
     }
@@ -461,6 +461,8 @@ class SettingsController extends Controller
     public function saveNotificationConfigs(Request $request)
     {
         $user = $request->user();
+        // Préférences personnelles : celles d'un superadmin suivraient d'un client à l'autre.
+        abort_if($user->isSuperAdmin(), 403, 'Les notifications se règlent depuis un compte du client.');
         $saved = [];
 
         // Frontend sends { channels: [...] }
@@ -526,7 +528,7 @@ class SettingsController extends Controller
     public function uploadLogo(Request $request)
     {
         $request->validate([
-            'logo' => 'required|image|max:2048',
+            'logo' => 'required|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $path = $request->file('logo')->store('logos', 'public');
@@ -534,6 +536,7 @@ class SettingsController extends Controller
 
         $org = $request->user()->tenant();
         $org->update(['logo_url' => $url]);
+        AuditLog::record($request->user(), 'organization.logo_updated', 'organization', $org->id);
 
         return response()->json(['url' => $url]);
     }
@@ -541,7 +544,7 @@ class SettingsController extends Controller
     public function uploadKioskSlide(Request $request)
     {
         $request->validate([
-            'file' => 'required|image|max:5120',
+            'file' => 'required|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         $path = $request->file('file')->store('kiosk-slides', 'public');

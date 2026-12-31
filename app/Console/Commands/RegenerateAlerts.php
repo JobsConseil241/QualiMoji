@@ -29,7 +29,7 @@ class RegenerateAlerts extends Command
             if (!$branch->organization) continue;
 
             // 1. Check for negative spikes (5+ negatives in last 30 days)
-            $negatives = Feedback::where('branch_id', $branch->id)
+            $negatives = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
                 ->whereIn('sentiment', ['unhappy', 'very_unhappy'])
                 ->where('created_at', '>=', Carbon::now()->subDays(30))
                 ->get();
@@ -49,12 +49,12 @@ class RegenerateAlerts extends Command
             }
 
             // 2. Check satisfaction rate
-            $total = Feedback::where('branch_id', $branch->id)
+            $total = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
                 ->where('created_at', '>=', Carbon::now()->subDays(30))
                 ->count();
 
             if ($total >= 3) {
-                $positive = Feedback::where('branch_id', $branch->id)
+                $positive = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
                     ->whereIn('sentiment', ['happy', 'very_happy'])
                     ->where('created_at', '>=', Carbon::now()->subDays(30))
                     ->count();
@@ -87,7 +87,7 @@ class RegenerateAlerts extends Command
             }
 
             // 3. Check consecutive negatives
-            $lastFeedbacks = Feedback::where('branch_id', $branch->id)
+            $lastFeedbacks = Feedback::where('is_demo', false)->where('branch_id', $branch->id)
                 ->orderByDesc('created_at')
                 ->limit(3)
                 ->pluck('sentiment');

@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { loginPath } from '@/lib/session';
+import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import type { AuthUser } from '@/stores/authStore';
 
@@ -33,9 +34,11 @@ export function ProtectedRoute({ children, area = 'tenant', allow }: ProtectedRo
 }
 
 function NoOrganization() {
+  const { logout } = useAuth();
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-6 text-center">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background p-6 text-center">
       <p className="text-sm text-muted-foreground">Votre compte n'est rattaché à aucune entreprise. Contactez JOBS Conseil.</p>
+      <Button variant="outline" onClick={logout}>Déconnexion</Button>
     </div>
   );
 }

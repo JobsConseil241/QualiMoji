@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Tenancy\TenantRule;
+use App\Models\AuditLog;
 use App\Models\Zone;
 use App\Models\Branch;
 use Illuminate\Http\Request;
@@ -36,6 +37,8 @@ class ZoneController extends Controller
             'organization_id' => $request->user()->tenantId(),
         ]);
 
+        AuditLog::record($request->user(), 'zone.created', 'zone', $zone->id, $validated);
+
         return response()->json($zone, 201);
     }
 
@@ -48,15 +51,17 @@ class ZoneController extends Controller
         ]);
 
         $zone->update($validated);
+        AuditLog::record($request->user(), 'zone.updated', 'zone', $zone->id, $validated);
 
         return response()->json($zone);
     }
 
-    public function destroy(Zone $zone)
+    public function destroy(Request $request, Zone $zone)
     {
         // Detach branches from this zone before deleting
         Branch::where('zone_id', $zone->id)->update(['zone_id' => null]);
         $zone->delete();
+        AuditLog::record($request->user(), 'zone.deleted', 'zone', $zone->id, ['name' => $zone->name]);
 
         return response()->json(['message' => 'Zone supprimee']);
     }
@@ -76,6 +81,8 @@ class ZoneController extends Controller
             ->where('organization_id', $request->user()->tenantId())
             ->update(['zone_id' => $zone->id]);
 
-        return response()->json(['message' => 'Agences assignees a la zone']);
+        AuditLog::record($request->user(), 'zone.branches_assigned', 'zone', $zone->id, $validated);
+
+        return response()->json(['message' => 'Affectation enregistrée']);
     }
 }

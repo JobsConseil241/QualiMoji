@@ -72,6 +72,7 @@ const ROLE_CONFIG: Record<string, { label: string; color: string; description: s
   quality_director: { label: 'Directeur Qualité', color: 'bg-primary/10 text-primary border-primary/20', description: 'Tableaux de bord, alertes, rapports, paramètres KPI/Questions' },
   zone_director: { label: 'Directeur de Zone', color: 'bg-violet-500/10 text-violet-600 border-violet-500/20', description: 'Supervise tous les lieux de sa zone géographique' },
   branch_director: { label: 'Directeur de lieu', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20', description: 'Gère un seul lieu' },
+  viewer: { label: 'Lecture seule', color: 'bg-muted text-muted-foreground border-border', description: 'Consulte tout, sans rien modifier' },
   it_admin: { label: 'Admin IT', color: 'bg-warning/10 text-warning border-warning/20', description: 'Gestion utilisateurs, système, logs' },
 };
 
@@ -510,7 +511,7 @@ export default function UserManagement() {
                                 : 'Jamais'}
                             </TableCell>
                             <TableCell className="text-right">
-                              <div className="flex items-center justify-end gap-1">
+                              <div className={cn('flex items-center justify-end gap-1', user?.role === 'it_admin' && u.role === 'admin' && 'invisible')}>
                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(u)} title="Éditer">
                                   <Pencil className="h-3.5 w-3.5" />
                                 </Button>

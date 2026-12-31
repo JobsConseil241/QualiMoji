@@ -37,6 +37,18 @@ class AuditLog extends Model
         });
     }
 
+    public static function record(User $actor, string $action, string $targetType, ?string $targetId = null, array $details = []): void
+    {
+        static::create([
+            'actor_id' => $actor->id,
+            'actor_email' => $actor->email,
+            'action' => $action,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+            'details' => $details,
+        ]);
+    }
+
     public function actor()
     {
         return $this->belongsTo(User::class, 'actor_id');

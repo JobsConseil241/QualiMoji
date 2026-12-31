@@ -194,7 +194,7 @@ export default function QuestionnaireSettings() {
               toast({ title: 'Surcharge appliquée' });
             }}
             onRestoreInherit={async (branchId) => {
-              await api.put('/settings/questionnaire-mode', { mode: orgMode, branch_id: branchId });
+              await api.put('/settings/questionnaire-mode', { mode: null, branch_id: branchId });
               await load();
               toast({ title: 'Héritage restauré' });
             }}

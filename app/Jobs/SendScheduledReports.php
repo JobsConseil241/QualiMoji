@@ -49,6 +49,7 @@ class SendScheduledReports implements ShouldQueue
         // Create history record
         $history = ReportHistory::create([
             'user_id' => $schedule->user_id,
+            'organization_id' => $schedule->organization_id,
             'title' => $schedule->name . ' - ' . $periodEnd->format('d/m/Y'),
             'report_type' => $schedule->report_type,
             'format' => 'email',

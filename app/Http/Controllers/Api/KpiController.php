@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Tenancy\Access;
 use App\Models\Branch;
+use App\Models\AuditLog;
 use App\Models\KpiConfig;
 use App\Services\KpiCalculator;
 use Illuminate\Http\Request;
@@ -99,21 +100,13 @@ class KpiController extends Controller
                 }
             }
 
-            $saved[] = KpiConfig::updateOrCreate(
-                [
-                    'organization_id' => $user->tenantId(),
-                    'branch_id' => $branch->id,
-                    'config_key' => $key,
-                ],
-                [
-                    'user_id' => $user->id,
-                    'config_value' => [
-                        'target' => $targetData['target'],
-                        'critical' => $targetData['critical'],
-                    ],
-                ]
-            );
+            $saved[] = KpiConfig::put($user->tenantId(), $branch->id, $key, [
+                'target' => $targetData['target'],
+                'critical' => $targetData['critical'],
+            ], $user);
         }
+
+        AuditLog::record($user, 'kpi_targets.updated', 'branch', $branch->id, ['keys' => array_column($validated['targets'], 'key')]);
 
         return response()->json(['targets' => $saved]);
     }
@@ -136,22 +129,14 @@ class KpiController extends Controller
 
         $saved = [];
         foreach ($validated['targets'] as $targetData) {
-            $saved[] = KpiConfig::updateOrCreate(
-                [
-                    'organization_id' => $user->tenantId(),
-                    'branch_id' => null,
-                    'config_key' => $targetData['key'],
-                ],
-                [
-                    'user_id' => $user->id,
-                    'config_value' => [
-                        'target' => $targetData['target'],
-                        'critical' => $targetData['critical'],
-                        'is_mandatory' => $targetData['is_mandatory'] ?? false,
-                    ],
-                ]
-            );
+            $saved[] = KpiConfig::put($user->tenantId(), null, $targetData['key'], [
+                'target' => $targetData['target'],
+                'critical' => $targetData['critical'],
+                'is_mandatory' => $targetData['is_mandatory'] ?? false,
+            ], $user);
         }
+
+        AuditLog::record($user, 'kpi_targets.updated', 'organization', $user->tenantId(), ['keys' => array_column($validated['targets'], 'key')]);
 
         return response()->json(['targets' => $saved]);
     }
