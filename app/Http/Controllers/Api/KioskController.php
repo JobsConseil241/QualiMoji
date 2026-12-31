@@ -84,6 +84,10 @@ class KioskController extends Controller
 
     public function updateContact(Request $request, Feedback $feedback)
     {
+        Branch::openToPublic()->findOrFail($feedback->branch_id);
+        // Route publique : elle ne complète qu'un avis qui vient d'être déposé, une seule fois.
+        abort_if($feedback->customer_phone || $feedback->created_at->lt(now()->subHour()), 404);
+
         $validated = $request->validate([
             'customer_name' => 'nullable|string|max:255',
             'customer_gender' => 'nullable|string|in:M,F',

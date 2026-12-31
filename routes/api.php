@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\Admin\ClientController;
+use App\Http\Controllers\Api\Admin\TenantSessionController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\BranchController;
@@ -19,13 +21,13 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 
 // ── Public Branding ──
-Route::get('/branding', [SettingsController::class, 'publicBranding']);
+Route::get('/branding/{slug?}', [SettingsController::class, 'publicBranding']);
 
 // ── Public Kiosk Routes ──
 Route::prefix('kiosk')->group(function () {
     Route::get('/config/{branchId}', [KioskController::class, 'config']);
     Route::post('/feedback', [FeedbackController::class, 'store']);
-    Route::put('/feedback/{feedback}/contact', [KioskController::class, 'updateContact']);
+    Route::put('/feedback/{feedback}/contact', [KioskController::class, 'updateContact'])->middleware('throttle:60,1');
 });
 
 // ── Authenticated Routes ──
@@ -37,6 +39,21 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
     Route::put('/auth/password', [AuthController::class, 'updatePassword']);
 
+});
+
+// ── Administration de la solution (JOBS Conseil) ──
+Route::middleware(['auth:sanctum', 'tenant', 'super_admin'])->prefix('admin')->group(function () {
+    Route::get('/clients', [ClientController::class, 'index']);
+    Route::post('/clients', [ClientController::class, 'store']);
+    Route::get('/clients/{organization}', [ClientController::class, 'show']);
+    Route::put('/clients/{organization}', [ClientController::class, 'update']);
+    Route::post('/clients/{organization}/logo', [ClientController::class, 'uploadLogo']);
+    Route::post('/clients/{organization}/suspend', [ClientController::class, 'suspend']);
+    Route::post('/clients/{organization}/activate', [ClientController::class, 'activate']);
+    Route::post('/clients/{organization}/demo', [ClientController::class, 'refreshDemo']);
+    Route::delete('/clients/{organization}/demo', [ClientController::class, 'clearDemo']);
+    Route::post('/clients/{organization}/enter', [TenantSessionController::class, 'enter']);
+    Route::post('/leave', [TenantSessionController::class, 'leave']);
 });
 
 // ── Espace client ── (droits : app/Tenancy/Access.php)

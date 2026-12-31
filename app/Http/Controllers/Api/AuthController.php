@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Http\Middleware\ResolveTenant;
 use App\Tenancy\Access;
+use App\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -20,13 +21,13 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (!Auth::attempt($validated, $request->boolean('remember'))) {
+        if (!Auth::guard('web')->attempt($validated, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => ['Les identifiants sont incorrects.'],
             ]);
         }
 
-        $user = Auth::user();
+        $user = Auth::guard('web')->user();
         $refusal = match (true) {
             $user->is_active === false => 'Ce compte est désactivé.',
             $user->organization?->is_active === false => "L'espace de votre entreprise est suspendu.",
@@ -57,6 +58,8 @@ class AuthController extends Controller
             ...$user->toArray(),
             'organization' => $user->tenant(),
             'permissions' => Access::permissions($user),
+            'entered_tenant' => app(CurrentTenant::class)->isEntered(),
+            'home' => Access::home($user),
         ];
     }
 

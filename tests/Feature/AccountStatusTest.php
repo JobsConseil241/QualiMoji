@@ -73,4 +73,27 @@ class AccountStatusTest extends TestCase
         $this->putJson("/api/settings/users/{$a['user']->id}", ['password' => 'tres-secret-1'])->assertOk();
         $this->assertStringNotContainsString('tres-secret-1', \App\Models\AuditLog::all()->toJson());
     }
+
+    public function test_kiosk_contact_only_completes_a_fresh_feedback_once(): void
+    {
+        $a = $this->makeTenant('A');
+        $url = "/api/kiosk/feedback/{$a['feedback']->id}/contact";
+        $this->putJson($url, ['customer_phone' => '+24100000000'])->assertOk();
+        $this->putJson($url, ['customer_phone' => '+24111111111'])->assertNotFound();
+
+        $a['feedback']->forceFill(['customer_phone' => null, 'created_at' => now()->subHours(2)])->save();
+        $this->putJson($url, ['customer_phone' => '+24111111111'])->assertNotFound();
+
+        $a['feedback']->forceFill(['created_at' => now()])->save();
+        $a['org']->update(['is_active' => false]);
+        $this->putJson($url, ['customer_phone' => '+24111111111'])->assertNotFound();
+    }
+
+    public function test_old_passwords_are_purged_from_the_audit_log(): void
+    {
+        $id = (string) \Illuminate\Support\Str::uuid();
+        \Illuminate\Support\Facades\DB::table('audit_logs')->insert(['id' => $id, 'action' => 'x', 'details' => '{"email":"a@example.test","password":"ancien-secret"}']);
+        (require database_path('migrations/2026_12_31_000002_purge_passwords_from_audit_logs.php'))->up();
+        $this->assertSame(['email' => 'a@example.test'], \App\Models\AuditLog::find($id)->details);
+    }
 }

@@ -27,6 +27,16 @@ class AuditLog extends Model
         ];
     }
 
+    /** Dernier rempart : un secret ne doit jamais être écrit dans le journal. */
+    protected static function booted(): void
+    {
+        static::saving(function (self $log) {
+            if (is_array($log->details)) {
+                $log->details = collect($log->details)->except(['password', 'current_password', 'token'])->all();
+            }
+        });
+    }
+
     public function actor()
     {
         return $this->belongsTo(User::class, 'actor_id');

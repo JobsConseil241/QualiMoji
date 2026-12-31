@@ -20,17 +20,37 @@ class SettingsController extends Controller
 {
     // ── Public Branding (no auth required) ──
 
-    public function publicBranding()
+    public function publicBranding(?string $slug = null)
     {
-        $org = Organization::first();
-        if (!$org) {
-            return response()->json(['name' => 'QualiMoji', 'logo_url' => null]);
+        if ($slug === null) {
+            return response()->json([
+                'name' => 'QualiMoji',
+                'slug' => null,
+                'logo_url' => null,
+                'primary_color' => null,
+                'demo_accounts' => $this->demoAccounts(),
+            ]);
         }
+
+        $org = Organization::where('slug', $slug)->where('is_active', true)->firstOrFail();
+
         return response()->json([
-            'name' => $org->name,
-            'logo_url' => $org->logo_url,
-            'primary_color' => $org->primary_color,
+            ...$org->only(['name', 'slug', 'logo_url', 'primary_color', 'branch_label_singular', 'branch_label_plural']),
+            'demo_accounts' => $this->demoAccounts($slug),
         ]);
+    }
+
+    /** Raccourcis de connexion pour les présentations, éteints par défaut (config/qualimoji.php). */
+    private function demoAccounts(?string $slug = null): array
+    {
+        if (! config('qualimoji.demo_login') || app()->isProduction()) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            config('qualimoji.demo_accounts'),
+            fn ($account) => $slug === null || $account['slug'] === $slug,
+        ));
     }
 
     // ── Question Configs ──
@@ -534,7 +554,7 @@ class SettingsController extends Controller
     {
         $logs = AuditLog::query()
             ->orderByDesc('created_at')
-            ->limit($request->get('limit', 100))
+            ->limit(min(max($request->integer('limit', 100), 1), 200))
             ->get();
 
         return response()->json(['audit_logs' => $logs]);

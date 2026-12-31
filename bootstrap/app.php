@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'tenant' => \App\Http\Middleware\ResolveTenant::class,
+            'super_admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
             'tenant.required' => \App\Http\Middleware\RequireTenant::class,
             'can.do' => \App\Http\Middleware\EnsurePermission::class,
         ]);

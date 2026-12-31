@@ -68,6 +68,23 @@ class Access
         ];
     }
 
+    /** Écran d'arrivée après la connexion. */
+    public static function home(User $user): string
+    {
+        $role = $user->effectiveRole();
+        if ($role === 'super_admin') {
+            return '/admin';
+        }
+        if ($role === 'it_admin') {
+            return '/settings';
+        }
+        if ($role === 'branch_director' && ($branchId = self::branchIds($user)->first())) {
+            return "/branches/{$branchId}";
+        }
+
+        return '/dashboard';
+    }
+
     /** Une ressource hors périmètre est traitée comme inexistante. */
     public static function abortUnlessVisible(User $user, ?string $branchId): void
     {
