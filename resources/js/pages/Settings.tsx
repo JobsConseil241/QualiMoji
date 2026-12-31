@@ -600,7 +600,7 @@ export default function Settings() {
             </CardHeader>
             <CardContent className="space-y-4">
               <a
-                href="mailto:info@qualimoji.jobs-conseil.host?subject=QualiMoji%20-%20Feedback%20%2F%20Support"
+                href="mailto:infos@jobs-conseil.com?subject=QualiMoji%20-%20Feedback%20%2F%20Support"
                 className="flex items-center gap-4 p-4 rounded-xl border hover:bg-accent/50 transition-colors group"
               >
                 <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
@@ -608,7 +608,7 @@ export default function Settings() {
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-semibold">Envoyer un email</p>
-                  <p className="text-xs text-muted-foreground">info@qualimoji.jobs-conseil.host</p>
+                  <p className="text-xs text-muted-foreground">infos@jobs-conseil.com</p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">Questions, feedbacks, suggestions, bugs</p>
                 </div>
                 <ExternalLink className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
@@ -616,7 +616,7 @@ export default function Settings() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <a
-                  href="mailto:info@qualimoji.jobs-conseil.host?subject=QualiMoji%20-%20Signalement%20de%20bug"
+                  href="mailto:infos@jobs-conseil.com?subject=QualiMoji%20-%20Signalement%20de%20bug"
                   className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent/50 transition-colors"
                 >
                   <span className="text-lg">🐛</span>
@@ -626,7 +626,7 @@ export default function Settings() {
                   </div>
                 </a>
                 <a
-                  href="mailto:info@qualimoji.jobs-conseil.host?subject=QualiMoji%20-%20Demande%20de%20fonctionnalit%C3%A9"
+                  href="mailto:infos@jobs-conseil.com?subject=QualiMoji%20-%20Demande%20de%20fonctionnalit%C3%A9"
                   className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent/50 transition-colors"
                 >
                   <span className="text-lg">💡</span>
@@ -636,7 +636,7 @@ export default function Settings() {
                   </div>
                 </a>
                 <a
-                  href="mailto:info@qualimoji.jobs-conseil.host?subject=QualiMoji%20-%20Question%20g%C3%A9n%C3%A9rale"
+                  href="mailto:infos@jobs-conseil.com?subject=QualiMoji%20-%20Question%20g%C3%A9n%C3%A9rale"
                   className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent/50 transition-colors"
                 >
                   <span className="text-lg">❓</span>
@@ -646,7 +646,7 @@ export default function Settings() {
                   </div>
                 </a>
                 <a
-                  href="mailto:info@qualimoji.jobs-conseil.host?subject=QualiMoji%20-%20Feedback%20positif"
+                  href="mailto:infos@jobs-conseil.com?subject=QualiMoji%20-%20Feedback%20positif"
                   className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent/50 transition-colors"
                 >
                   <span className="text-lg">⭐</span>
