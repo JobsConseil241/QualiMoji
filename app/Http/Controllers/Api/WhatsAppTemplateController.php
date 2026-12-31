@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\Access;
 use App\Models\KioskConfig;
 use App\Models\WhatsappLog;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class WhatsAppTemplateController extends Controller
             'whatsapp_followup' => 'nullable|string',
         ]);
 
-        $orgId = $request->user()->organization_id;
+        $orgId = $request->user()->tenantId();
 
         $config = KioskConfig::where('organization_id', $orgId)
             ->whereNull('branch_id')
@@ -122,7 +123,9 @@ class WhatsAppTemplateController extends Controller
 
     public function logs(Request $request)
     {
-        $logs = WhatsappLog::orderByDesc('created_at')
+        $logs = WhatsappLog::query()
+            ->unless(Access::seesWholeCompany($request->user()), fn ($q) => $q->whereHas('feedback', fn ($f) => $f->whereIn('branch_id', Access::branchIds($request->user()))))
+            ->orderByDesc('created_at')
             ->paginate($request->get('per_page', 25));
 
         return response()->json($logs);

@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 class Branch extends Model
 {
-    use HasUuids;
+    use BelongsToTenant, HasUuids;
 
     protected $fillable = [
+        'is_demo',
         'organization_id',
         'zone_id',
         'name',
@@ -23,8 +26,15 @@ class Branch extends Model
     protected function casts(): array
     {
         return [
+            'is_demo' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    /** Agences dont le kiosque public est accessible. */
+    public function scopeOpenToPublic(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->whereHas('organization', fn ($q) => $q->where('is_active', true));
     }
 
     public function organization()

@@ -15,7 +15,6 @@ use App\Http\Controllers\Api\WhatsAppTemplateController;
 use App\Http\Controllers\Api\ZoneController;
 
 // ── Public Auth Routes ──
-Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 
@@ -30,7 +29,7 @@ Route::prefix('kiosk')->group(function () {
 });
 
 // ── Authenticated Routes ──
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
 
     // Auth
     Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -38,22 +37,29 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
     Route::put('/auth/password', [AuthController::class, 'updatePassword']);
 
+});
+
+// ── Espace client ── (droits : app/Tenancy/Access.php)
+Route::middleware(['auth:sanctum', 'tenant', 'tenant.required'])->group(function () {
+
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index']);
 
     // Branches
-    Route::post('/branches/import', [BranchController::class, 'import']);
-    Route::apiResource('branches', BranchController::class);
+    Route::post('/branches/import', [BranchController::class, 'import'])->middleware('can.do:manage_organization');
+    Route::apiResource('branches', BranchController::class)->only(['index', 'show']);
+    Route::apiResource('branches', BranchController::class)->only(['store', 'update', 'destroy'])->middleware('can.do:manage_organization');
 
     // Feedbacks
     Route::get('/feedbacks/stats', [FeedbackController::class, 'stats']);
-    Route::apiResource('feedbacks', FeedbackController::class)->only(['index', 'show', 'update']);
+    Route::apiResource('feedbacks', FeedbackController::class)->only(['index', 'show']);
+    Route::put('/feedbacks/{feedback}', [FeedbackController::class, 'update'])->middleware('can.do:treat_feedback');
 
     // Alerts
     Route::get('/alerts/stats', [AlertController::class, 'stats']);
-    Route::post('/alerts/mark-all-read', [AlertController::class, 'markAllAsRead']);
-    Route::post('/alerts/{alert}/read', [AlertController::class, 'markAsRead']);
-    Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve']);
+    Route::post('/alerts/mark-all-read', [AlertController::class, 'markAllAsRead'])->middleware('can.do:treat_feedback');
+    Route::post('/alerts/{alert}/read', [AlertController::class, 'markAsRead'])->middleware('can.do:treat_feedback');
+    Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])->middleware('can.do:treat_feedback');
     Route::apiResource('alerts', AlertController::class)->only(['index', 'show']);
 
     // Settings
@@ -62,18 +68,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/questions', [SettingsController::class, 'saveQuestionConfigs']);
         Route::get('/kiosk', [SettingsController::class, 'getKioskConfig']);
         Route::post('/kiosk', [SettingsController::class, 'saveKioskConfig']);
-        Route::post('/kiosk/upload', [SettingsController::class, 'uploadKioskSlide']);
+        Route::post('/kiosk/upload', [SettingsController::class, 'uploadKioskSlide'])->middleware('can.do:treat_feedback');
         Route::get('/kpi', [SettingsController::class, 'getKpiConfigs']);
-        Route::post('/kpi', [SettingsController::class, 'saveKpiConfigs']);
+        Route::post('/kpi', [SettingsController::class, 'saveKpiConfigs'])->middleware('can.do:edit_org_questionnaire');
         Route::get('/notifications', [SettingsController::class, 'getNotificationConfigs']);
         Route::post('/notifications', [SettingsController::class, 'saveNotificationConfigs']);
         Route::get('/organization', [SettingsController::class, 'getOrganization']);
-        Route::put('/organization', [SettingsController::class, 'updateOrganization']);
-        Route::post('/organization/logo', [SettingsController::class, 'uploadLogo']);
-        Route::get('/users', [UserManagementController::class, 'index']);
-        Route::post('/users/invite', [UserManagementController::class, 'store']);
-        Route::put('/users/{user}', [UserManagementController::class, 'update']);
-        Route::get('/audit-logs', [SettingsController::class, 'getAuditLogs']);
+        Route::put('/organization', [SettingsController::class, 'updateOrganization'])->middleware('can.do:manage_organization');
+        Route::post('/organization/logo', [SettingsController::class, 'uploadLogo'])->middleware('can.do:manage_organization');
+        Route::get('/users', [UserManagementController::class, 'index'])->middleware('can.do:manage_organization');
+        Route::post('/users/invite', [UserManagementController::class, 'store'])->middleware('can.do:manage_organization');
+        Route::put('/users/{user}', [UserManagementController::class, 'update'])->middleware('can.do:manage_organization');
+        Route::get('/audit-logs', [SettingsController::class, 'getAuditLogs'])->middleware('can.do:manage_organization');
         Route::get('/questionnaire-mode', [SettingsController::class, 'getQuestionnaireMode']);
         Route::put('/questionnaire-mode', [SettingsController::class, 'updateQuestionnaireMode']);
         Route::get('/open-questions', [SettingsController::class, 'getOpenQuestions']);
@@ -84,8 +90,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // WhatsApp Templates
     Route::get('/whatsapp/templates', [WhatsAppTemplateController::class, 'index']);
-    Route::post('/whatsapp/templates', [WhatsAppTemplateController::class, 'saveTemplates']);
-    Route::post('/whatsapp/test', [WhatsAppTemplateController::class, 'sendTest']);
+    Route::post('/whatsapp/templates', [WhatsAppTemplateController::class, 'saveTemplates'])->middleware('can.do:edit_org_questionnaire');
+    Route::post('/whatsapp/test', [WhatsAppTemplateController::class, 'sendTest'])->middleware('can.do:edit_org_questionnaire');
     Route::get('/whatsapp/logs', [WhatsAppTemplateController::class, 'logs']);
 
     // KPIs
@@ -94,7 +100,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/branches/{branch}', [KpiController::class, 'branch']);
         Route::get('/branches/{branch}/targets', [KpiController::class, 'targets']);
         Route::post('/branches/{branch}/targets', [KpiController::class, 'saveTargets']);
-        Route::post('/organization/targets', [KpiController::class, 'saveOrgTargets']);
+        Route::post('/organization/targets', [KpiController::class, 'saveOrgTargets'])->middleware('can.do:edit_org_questionnaire');
     });
 
     // Reports
@@ -108,11 +114,12 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Zones
-    Route::apiResource('zones', ZoneController::class)->except(['show']);
-    Route::post('/zones/{zone}/branches', [ZoneController::class, 'assignBranches']);
+    Route::get('/zones', [ZoneController::class, 'index']);
+    Route::apiResource('zones', ZoneController::class)->only(['store', 'update', 'destroy'])->middleware('can.do:manage_organization');
+    Route::post('/zones/{zone}/branches', [ZoneController::class, 'assignBranches'])->middleware('can.do:manage_organization');
 
-    // User Management (admin only)
-    Route::middleware('role:admin')->group(function () {
+    // Utilisateurs
+    Route::middleware('can.do:manage_organization')->group(function () {
         Route::apiResource('users', UserManagementController::class);
     });
 });

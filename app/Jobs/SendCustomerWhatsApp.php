@@ -66,6 +66,7 @@ class SendCustomerWhatsApp implements ShouldQueue
             ]);
 
             WhatsappLog::create([
+                'organization_id' => $branch?->organization_id,
                 'feedback_id' => $this->feedback->id,
                 'phone' => $phone,
                 'message_type' => $templateName,
@@ -82,6 +83,7 @@ class SendCustomerWhatsApp implements ShouldQueue
             }
         } catch (\Exception $e) {
             WhatsappLog::create([
+                'organization_id' => $branch?->organization_id,
                 'feedback_id' => $this->feedback->id,
                 'phone' => $phone,
                 'message_type' => $templateName,

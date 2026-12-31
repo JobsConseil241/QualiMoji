@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\UserRole;
-use App\Models\Organization;
+use App\Http\Middleware\ResolveTenant;
+use App\Tenancy\Access;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -13,44 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'full_name' => 'nullable|string|max:255',
-            'organization_name' => 'nullable|string|max:255',
-        ]);
-
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'full_name' => $validated['full_name'] ?? $validated['name'],
-            'is_active' => true,
-        ]);
-
-        // Create organization if provided
-        if (!empty($validated['organization_name'])) {
-            $org = Organization::create(['name' => $validated['organization_name']]);
-            $user->update(['organization_id' => $org->id]);
-        }
-
-        // Assign default role
-        UserRole::create([
-            'user_id' => $user->id,
-            'role' => 'admin',
-        ]);
-
-        $token = $user->createToken('auth-token')->plainTextToken;
-
-        return response()->json([
-            'user' => $user->load('userRole', 'organization'),
-            'token' => $token,
-        ], 201);
-    }
-
     public function login(Request $request)
     {
         $validated = $request->validate([
@@ -64,16 +26,38 @@ class AuthController extends Controller
             ]);
         }
 
-        if ($request->hasSession()) {
-            $request->session()->regenerate();
+        $user = Auth::user();
+        $refusal = match (true) {
+            $user->is_active === false => 'Ce compte est désactivé.',
+            $user->organization?->is_active === false => "L'espace de votre entreprise est suspendu.",
+            default => null,
+        };
+        if ($refusal) {
+            Auth::guard('web')->logout();
+            throw ValidationException::withMessages(['email' => [$refusal]]);
         }
 
-        $user = Auth::user();
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+            $request->session()->forget(ResolveTenant::SESSION_KEY);
+        }
+
         $user->update(['last_sign_in_at' => now()]);
 
         return response()->json([
-            'user' => $user->load('userRole', 'organization'),
+            'user' => $this->profile($user),
         ]);
+    }
+
+    private function profile(User $user): array
+    {
+        $user->load('userRole', 'organization', 'branchAssignments.branch');
+
+        return [
+            ...$user->toArray(),
+            'organization' => $user->tenant(),
+            'permissions' => Access::permissions($user),
+        ];
     }
 
     public function logout(Request $request)
@@ -101,9 +85,7 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
-        $user = $request->user()->load('userRole', 'organization', 'branchAssignments.branch');
-
-        return response()->json(['user' => $user]);
+        return response()->json(['user' => $this->profile($request->user())]);
     }
 
     public function updateProfile(Request $request)
@@ -115,7 +97,7 @@ class AuthController extends Controller
 
         $request->user()->update($validated);
 
-        return response()->json(['user' => $request->user()->fresh()->load('userRole', 'organization')]);
+        return response()->json(['user' => $this->profile($request->user()->fresh())]);
     }
 
     public function updatePassword(Request $request)

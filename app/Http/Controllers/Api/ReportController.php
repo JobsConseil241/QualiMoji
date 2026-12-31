@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\TenantRule;
 use App\Models\ReportSchedule;
 use App\Models\ReportHistory;
 use App\Models\AuditLog;
@@ -59,6 +60,8 @@ class ReportController extends Controller
 
     public function updateSchedule(Request $request, ReportSchedule $schedule)
     {
+        abort_unless($schedule->user_id === $request->user()->id, 404);
+
         $validated = $request->validate([
             'name' => 'string|max:255',
             'frequency' => 'string|in:daily,weekly,monthly,custom',
@@ -83,6 +86,8 @@ class ReportController extends Controller
 
     public function destroySchedule(Request $request, ReportSchedule $schedule)
     {
+        abort_unless($schedule->user_id === $request->user()->id, 404);
+
         AuditLog::create([
             'actor_id' => $request->user()->id,
             'actor_email' => $request->user()->email,
@@ -116,7 +121,7 @@ class ReportController extends Controller
             'format' => 'required|string|in:pdf,excel,csv,email',
             'period_start' => 'required|date',
             'period_end' => 'required|date|after_or_equal:period_start',
-            'schedule_id' => 'nullable|uuid|exists:report_schedules,id',
+            'schedule_id' => ['nullable', 'uuid', TenantRule::exists('report_schedules')],
             'sent_to' => 'nullable|array',
         ]);
 

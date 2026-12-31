@@ -6,6 +6,7 @@ use App\Models\Alert;
 use App\Models\Branch;
 use App\Models\Feedback;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class KpiCalculator
@@ -191,10 +192,11 @@ class KpiCalculator
     /**
      * Calculate network-level KPIs across all branches of an organization.
      */
-    public function forOrganization(string $organizationId, string $period = '30d'): array
+    public function forOrganization(string $organizationId, string $period = '30d', ?Collection $onlyBranchIds = null): array
     {
         $branches = Branch::where('organization_id', $organizationId)
             ->where('is_active', true)
+            ->when($onlyBranchIds, fn ($q) => $q->whereIn('id', $onlyBranchIds))
             ->get();
 
         $branchKpis = [];
@@ -223,7 +225,9 @@ class KpiCalculator
             ->count();
 
         // 21. Couverture réseau
-        $totalBranches = Branch::where('organization_id', $organizationId)->count();
+        $totalBranches = Branch::where('organization_id', $organizationId)
+            ->when($onlyBranchIds, fn ($q) => $q->whereIn('id', $onlyBranchIds))
+            ->count();
         $activeBranches = $branches->count();
         $networkCoverage = $totalBranches > 0
             ? round(($activeBranches / $totalBranches) * 100, 1)

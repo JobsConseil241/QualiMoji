@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\Access;
+use App\Tenancy\TenantRule;
 use App\Models\Branch;
 use App\Models\Feedback;
 use App\Models\Alert;
@@ -19,11 +21,11 @@ class BranchController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $isAdmin = $user->hasRole('admin') || $user->hasRole('owner') || $user->hasRole('quality_director') || $user->hasRole('it_admin');
+        $isAdmin = Access::canEditOrgQuestionnaire($user);
 
         // Admin pages (include_inactive) bypass role filtering
         if ($request->boolean('include_inactive') && $isAdmin) {
-            $query = Branch::where('organization_id', $user->organization_id);
+            $query = Branch::where('organization_id', $user->tenantId());
         } else {
             // Filter by user's branch access
             $branchIds = $this->getUserBranchIds($user);
@@ -97,11 +99,11 @@ class BranchController extends Controller
             'city' => 'nullable|string|max:255',
             'address' => 'nullable|string|max:500',
             'region' => 'nullable|string|max:255',
-            'zone_id' => 'nullable|uuid|exists:zones,id',
+            'zone_id' => ['nullable', 'uuid', TenantRule::exists('zones')],
             'is_active' => 'boolean',
         ]);
 
-        $validated['organization_id'] = $request->user()->organization_id;
+        $validated['organization_id'] = $request->user()->tenantId();
 
         $branch = Branch::create($validated);
 
@@ -119,6 +121,8 @@ class BranchController extends Controller
 
     public function show(Request $request, Branch $branch)
     {
+        Access::abortUnlessVisible($request->user(), $branch->id);
+
         $period = $request->get('period', '30d');
         $days = match ($period) {
             '24h' => 1, '7d' => 7, '30d' => 30, '90d' => 90, default => 30,
@@ -142,15 +146,15 @@ class BranchController extends Controller
 
         // Weekly evolution
         $weeklyStats = (clone $feedbackQuery)
-            ->select(DB::raw('YEARWEEK(created_at, 1) as yw'), DB::raw('MIN(DATE(created_at)) as week_start'), 'sentiment', DB::raw('count(*) as count'))
-            ->groupBy('yw', 'sentiment')
-            ->orderBy('yw')
+            ->select(DB::raw('DATE(created_at) as day'), 'sentiment', DB::raw('count(*) as count'))
+            ->groupBy('day', 'sentiment')
+            ->orderBy('day')
             ->get()
-            ->groupBy('yw');
+            ->groupBy(fn ($row) => Carbon::parse($row->day)->startOfWeek()->toDateString());
 
         $evolution = [];
         $sentimentScores = ['very_happy' => 5, 'happy' => 4, 'neutral' => 3, 'unhappy' => 2, 'very_unhappy' => 1];
-        foreach ($weeklyStats as $yw => $sentiments) {
+        foreach ($weeklyStats as $sentiments) {
             $totalScore = 0;
             $totalCount = 0;
             foreach ($sentiments as $s) {
@@ -159,7 +163,7 @@ class BranchController extends Controller
                 $totalCount += $s->count;
             }
             $evolution[] = [
-                'week' => Carbon::parse($sentiments->first()->week_start)->format('d M'),
+                'week' => Carbon::parse($sentiments->first()->day)->format('d M'),
                 'score' => $totalCount > 0 ? round($totalScore / $totalCount, 1) : 0,
             ];
         }
@@ -244,16 +248,12 @@ class BranchController extends Controller
 
     public function update(Request $request, Branch $branch)
     {
-        if ($branch->organization_id !== $request->user()->organization_id) {
-            abort(403);
-        }
-
         $validated = $request->validate([
             'name' => 'string|max:255',
             'city' => 'nullable|string|max:255',
             'address' => 'nullable|string|max:500',
             'region' => 'nullable|string|max:255',
-            'zone_id' => 'nullable|uuid|exists:zones,id',
+            'zone_id' => ['nullable', 'uuid', TenantRule::exists('zones')],
             'is_active' => 'boolean',
         ]);
 
@@ -273,10 +273,6 @@ class BranchController extends Controller
 
     public function destroy(Request $request, Branch $branch)
     {
-        if ($branch->organization_id !== $request->user()->organization_id) {
-            abort(403);
-        }
-
         AuditLog::create([
             'actor_id' => $request->user()->id,
             'actor_email' => $request->user()->email,
@@ -302,7 +298,7 @@ class BranchController extends Controller
             'branches.*.zone' => 'nullable|string|max:255',
         ]);
 
-        $orgId = $request->user()->organization_id;
+        $orgId = $request->user()->tenantId();
         $imported = 0;
         $errors = 0;
 

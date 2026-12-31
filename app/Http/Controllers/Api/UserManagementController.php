@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\TenantRule;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Models\UserBranchAssignment;
@@ -17,7 +18,7 @@ class UserManagementController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = User::where('organization_id', $user->organization_id)
+        $query = User::where('organization_id', $user->tenantId())
             ->with(['userRole', 'branchAssignments']);
 
         if ($request->has('search')) {
@@ -51,10 +52,12 @@ class UserManagementController extends Controller
             'password' => 'nullable|string|min:6',
             'full_name' => 'nullable|string|max:255',
             'role' => 'required|string|in:admin,quality_director,zone_director,branch_director,it_admin,viewer',
-            'zone_id' => 'nullable|uuid|exists:zones,id',
+            'zone_id' => ['nullable', 'uuid', TenantRule::exists('zones')],
             'branch_ids' => 'nullable|array',
-            'branch_ids.*' => 'uuid|exists:branches,id',
+            'branch_ids.*' => ['uuid', TenantRule::exists('branches')],
         ]);
+
+        $this->guardAdminAccounts($request, $validated['role']);
 
         $name = $validated['name'] ?? $validated['full_name'] ?? explode('@', $validated['email'])[0];
         $tempPassword = $validated['password'] ?? Str::random(10);
@@ -64,7 +67,7 @@ class UserManagementController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($tempPassword),
             'full_name' => $validated['full_name'] ?? $name,
-            'organization_id' => $request->user()->organization_id,
+            'organization_id' => $request->user()->tenantId(),
             'is_active' => true,
         ]);
 
@@ -107,7 +110,7 @@ class UserManagementController extends Controller
             'viewer' => 'Lecteur',
         ];
 
-        $org = $request->user()->organization;
+        $org = $request->user()->tenant();
         $orgName = $org?->name ?? 'QualiMoji';
 
         try {
@@ -148,12 +151,14 @@ class UserManagementController extends Controller
             'send_credentials' => 'nullable|boolean',
             'is_active' => 'boolean',
             'role' => 'nullable|string|in:admin,quality_director,zone_director,branch_director,it_admin,viewer',
-            'zone_id' => 'nullable|uuid|exists:zones,id',
+            'zone_id' => ['nullable', 'uuid', TenantRule::exists('zones')],
             'branch_ids' => 'nullable|array',
-            'branch_ids.*' => 'uuid|exists:branches,id',
+            'branch_ids.*' => ['uuid', TenantRule::exists('branches')],
         ]);
 
-        $updateData = collect($validated)->only(['name', 'full_name', 'email', 'is_active'])->filter()->toArray();
+        $this->guardAdminAccounts($request, $validated['role'] ?? null, $user);
+
+        $updateData = collect($validated)->only(['name', 'full_name', 'email', 'is_active'])->reject(fn ($v) => $v === null)->toArray();
         if (isset($validated['full_name'])) {
             $updateData['name'] = $validated['full_name'];
         }
@@ -172,7 +177,7 @@ class UserManagementController extends Controller
                 'it_admin' => 'Admin IT',
                 'viewer' => 'Lecteur',
             ];
-            $org = $request->user()->organization;
+            $org = $request->user()->tenant();
             $orgName = $org?->name ?? 'QualiMoji';
             $userRole = $user->userRole?->role ?? 'viewer';
 
@@ -232,7 +237,7 @@ class UserManagementController extends Controller
             'action' => $action,
             'target_type' => 'user',
             'target_id' => (string) $user->id,
-            'details' => ['email' => $user->email, 'full_name' => $user->full_name, ...$validated],
+            'details' => ['email' => $user->email, 'full_name' => $user->full_name, ...collect($validated)->except('password')],
         ]);
 
         return response()->json([
@@ -240,8 +245,18 @@ class UserManagementController extends Controller
         ]);
     }
 
+    /** Seul un administrateur peut toucher à un compte administrateur ou attribuer ce rôle. */
+    private function guardAdminAccounts(Request $request, ?string $newRole, ?User $target = null): void
+    {
+        $concernsAdmin = $newRole === 'admin' || $target?->userRole?->role === 'admin';
+
+        abort_if($concernsAdmin && ! $request->user()->hasRole('admin'), 403, 'Seul un administrateur peut gérer les comptes administrateurs.');
+    }
+
     public function destroy(Request $request, User $user)
     {
+        $this->guardAdminAccounts($request, null, $user);
+
         AuditLog::create([
             'actor_id' => $request->user()->id,
             'actor_email' => $request->user()->email,

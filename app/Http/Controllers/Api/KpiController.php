@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\Access;
 use App\Models\Branch;
 use App\Models\KpiConfig;
 use App\Services\KpiCalculator;
@@ -23,7 +24,7 @@ class KpiController extends Controller
         $user = $request->user();
         $period = $request->get('period', '30d');
 
-        $data = $this->calculator->forOrganization($user->organization_id, $period);
+        $data = $this->calculator->forOrganization($user->tenantId(), $period, Access::seesWholeCompany($user) ? null : Access::branchIds($user));
 
         return response()->json($data);
     }
@@ -36,17 +37,7 @@ class KpiController extends Controller
     {
         $user = $request->user();
 
-        // Vérifier que l'utilisateur a accès à cette agence
-        if ($branch->organization_id !== $user->organization_id) {
-            abort(403);
-        }
-
-        if (!$user->hasRole('admin') && !$user->hasRole('owner')) {
-            $userBranchIds = $user->branches()->pluck('branches.id');
-            if (!$userBranchIds->contains($branch->id)) {
-                abort(403);
-            }
-        }
+        Access::abortUnlessVisible($user, $branch->id);
 
         $period = $request->get('period', '30d');
         $data = $this->calculator->evaluate($branch, $period);
@@ -65,9 +56,7 @@ class KpiController extends Controller
     {
         $user = $request->user();
 
-        if ($branch->organization_id !== $user->organization_id) {
-            abort(403);
-        }
+        Access::abortUnlessVisible($user, $branch->id);
 
         $targets = $this->calculator->getTargets($branch);
 
@@ -82,12 +71,10 @@ class KpiController extends Controller
     {
         $user = $request->user();
 
-        if ($branch->organization_id !== $user->organization_id) {
-            abort(403);
-        }
+        abort_unless(Access::canEditBranch($user, $branch->id), 403);
 
         // Les staff ne peuvent modifier que les KPIs non-obligatoires
-        $isAdmin = $user->hasRole('admin') || $user->hasRole('owner');
+        $isAdmin = Access::canEditOrgQuestionnaire($user);
 
         $validated = $request->validate([
             'targets' => 'required|array',
@@ -102,7 +89,7 @@ class KpiController extends Controller
 
             // Vérifier si ce KPI est obligatoire
             if (!$isAdmin) {
-                $mandatory = KpiConfig::where('organization_id', $user->organization_id)
+                $mandatory = KpiConfig::where('organization_id', $user->tenantId())
                     ->whereNull('branch_id')
                     ->where('config_key', $key)
                     ->first();
@@ -114,7 +101,7 @@ class KpiController extends Controller
 
             $saved[] = KpiConfig::updateOrCreate(
                 [
-                    'organization_id' => $user->organization_id,
+                    'organization_id' => $user->tenantId(),
                     'branch_id' => $branch->id,
                     'config_key' => $key,
                 ],
@@ -139,10 +126,6 @@ class KpiController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->hasRole('admin') && !$user->hasRole('owner')) {
-            abort(403, 'Seuls les administrateurs peuvent modifier les cibles globales.');
-        }
-
         $validated = $request->validate([
             'targets' => 'required|array',
             'targets.*.key' => 'required|string',
@@ -155,7 +138,7 @@ class KpiController extends Controller
         foreach ($validated['targets'] as $targetData) {
             $saved[] = KpiConfig::updateOrCreate(
                 [
-                    'organization_id' => $user->organization_id,
+                    'organization_id' => $user->tenantId(),
                     'branch_id' => null,
                     'config_key' => $targetData['key'],
                 ],

@@ -17,7 +17,7 @@ class KioskController extends Controller
 {
     public function config(Request $request, string $branchId)
     {
-        $branch = Branch::where('id', $branchId)->where('is_active', true)->firstOrFail();
+        $branch = Branch::openToPublic()->findOrFail($branchId);
         $org = $branch->organization;
 
         $kioskConfig = KioskConfig::where('branch_id', $branchId)->first()

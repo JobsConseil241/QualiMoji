@@ -13,8 +13,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
-            'role' => \App\Http\Middleware\EnsureUserHasRole::class,
+            'tenant' => \App\Http\Middleware\ResolveTenant::class,
+            'tenant.required' => \App\Http\Middleware\RequireTenant::class,
+            'can.do' => \App\Http\Middleware\EnsurePermission::class,
         ]);
+
+        // L'entreprise doit être connue avant que les modèles des routes soient chargés.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            prepend: \App\Http\Middleware\ResolveTenant::class,
+        );
 
         $middleware->statefulApi();
 

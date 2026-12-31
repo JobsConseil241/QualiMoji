@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\Access;
+use App\Tenancy\TenantRule;
 use App\Models\QuestionConfig;
 use App\Models\KioskConfig;
 use App\Models\KpiConfig;
@@ -38,7 +40,7 @@ class SettingsController extends Controller
         $user = $request->user();
         $branchId = $request->get('branch_id');
 
-        $query = QuestionConfig::where('organization_id', $user->organization_id);
+        $query = QuestionConfig::where('organization_id', $user->tenantId());
         if ($branchId !== null) {
             $query->where('branch_id', $branchId);
         } else {
@@ -53,7 +55,7 @@ class SettingsController extends Controller
     public function saveQuestionConfigs(Request $request)
     {
         $validated = $request->validate([
-            'branch_id' => 'nullable|string|exists:branches,id',
+            'branch_id' => ['nullable', 'string', TenantRule::exists('branches')],
             'configs' => 'required|array',
             'configs.*.sentiment' => 'required|string',
             'configs.*.emoji' => 'nullable|string',
@@ -68,11 +70,7 @@ class SettingsController extends Controller
         $user = $request->user();
         $branchId = $validated['branch_id'] ?? null;
 
-        if ($branchId) {
-            $this->authorizeBranchMode($user, $branchId);
-        } elseif (!in_array($user->role, ['admin', 'it_admin', 'zone_director'], true)) {
-            abort(403);
-        }
+        $this->authorizeQuestionnaire($user, $branchId);
 
         $saved = [];
         $sentiments = [];
@@ -82,7 +80,7 @@ class SettingsController extends Controller
 
             $saved[] = QuestionConfig::updateOrCreate(
                 [
-                    'organization_id' => $user->organization_id,
+                    'organization_id' => $user->tenantId(),
                     'branch_id' => $branchId,
                     'sentiment' => $config['sentiment'],
                 ],
@@ -99,7 +97,7 @@ class SettingsController extends Controller
             );
         }
 
-        QuestionConfig::where('organization_id', $user->organization_id)
+        QuestionConfig::where('organization_id', $user->tenantId())
             ->where(fn ($q) => $branchId ? $q->where('branch_id', $branchId) : $q->whereNull('branch_id'))
             ->whereNotIn('sentiment', $sentiments)
             ->delete();
@@ -120,9 +118,9 @@ class SettingsController extends Controller
     public function getQuestionnaireMode(Request $request)
     {
         $user = $request->user();
-        $org = Organization::find($user->organization_id);
+        $org = Organization::find($user->tenantId());
 
-        $branches = Branch::where('organization_id', $user->organization_id)
+        $branches = Branch::where('organization_id', $user->tenantId())
             ->get(['id', 'name', 'questionnaire_mode'])
             ->map(fn ($b) => [
                 'branch_id' => $b->id,
@@ -141,21 +139,19 @@ class SettingsController extends Controller
         $user = $request->user();
         $validated = $request->validate([
             'mode' => 'required|in:quadrimoji,open',
-            'branch_id' => 'nullable|string|exists:branches,id',
+            'branch_id' => ['nullable', 'string', TenantRule::exists('branches')],
             'wipe_other_mode_config' => 'nullable|boolean',
         ]);
 
+        $this->authorizeQuestionnaire($user, $validated['branch_id'] ?? null);
+
         if (!empty($validated['branch_id'])) {
-            $this->authorizeBranchMode($user, $validated['branch_id']);
             $branch = Branch::findOrFail($validated['branch_id']);
             $branch->update(['questionnaire_mode' => $validated['mode']]);
             $target = $branch;
             $targetType = 'branch';
         } else {
-            if (!in_array($user->role, ['admin', 'it_admin', 'zone_director'], true)) {
-                abort(403, 'Only admin or zone director can change org mode');
-            }
-            $org = Organization::findOrFail($user->organization_id);
+            $org = Organization::findOrFail($user->tenantId());
             $org->update(['questionnaire_mode' => $validated['mode']]);
             $target = $org;
             $targetType = 'organization';
@@ -184,7 +180,7 @@ class SettingsController extends Controller
         $user = $request->user();
         $branchId = $request->get('branch_id');
 
-        $query = OpenQuestion::where('organization_id', $user->organization_id);
+        $query = OpenQuestion::where('organization_id', $user->tenantId());
         if ($branchId !== null) {
             $query->where('branch_id', $branchId);
         } else {
@@ -199,7 +195,7 @@ class SettingsController extends Controller
     public function saveOpenQuestions(Request $request)
     {
         $validated = $request->validate([
-            'branch_id' => 'nullable|string|exists:branches,id',
+            'branch_id' => ['nullable', 'string', TenantRule::exists('branches')],
             'configs' => 'required|array|max:10',
             'configs.*.id' => 'nullable|string',
             'configs.*.label' => 'required|string|max:300',
@@ -216,20 +212,16 @@ class SettingsController extends Controller
         $user = $request->user();
         $branchId = $validated['branch_id'] ?? null;
 
-        if ($branchId) {
-            $this->authorizeBranchMode($user, $branchId);
-        } elseif (!in_array($user->role, ['admin', 'it_admin', 'zone_director'], true)) {
-            abort(403);
-        }
+        $this->authorizeQuestionnaire($user, $branchId);
 
-        OpenQuestion::where('organization_id', $user->organization_id)
+        OpenQuestion::where('organization_id', $user->tenantId())
             ->where(fn ($q) => $branchId ? $q->where('branch_id', $branchId) : $q->whereNull('branch_id'))
             ->delete();
 
         $saved = [];
         foreach ($validated['configs'] as $cfg) {
             $saved[] = OpenQuestion::create([
-                'organization_id' => $user->organization_id,
+                'organization_id' => $user->tenantId(),
                 'branch_id' => $branchId,
                 'label' => $cfg['label'],
                 'type' => $cfg['type'],
@@ -256,7 +248,7 @@ class SettingsController extends Controller
         $user = $request->user();
         $branchId = $request->get('branch_id');
 
-        $query = ZoneConfig::where('organization_id', $user->organization_id);
+        $query = ZoneConfig::where('organization_id', $user->tenantId());
         if ($branchId !== null) {
             $query->where('branch_id', $branchId);
         } else {
@@ -271,7 +263,7 @@ class SettingsController extends Controller
     public function saveZoneConfigs(Request $request)
     {
         $validated = $request->validate([
-            'branch_id' => 'nullable|string|exists:branches,id',
+            'branch_id' => ['nullable', 'string', TenantRule::exists('branches')],
             'configs' => 'present|array|max:30',
             'configs.*.key' => 'required|string|max:50',
             'configs.*.label' => 'required|string|max:120',
@@ -288,20 +280,16 @@ class SettingsController extends Controller
         $user = $request->user();
         $branchId = $validated['branch_id'] ?? null;
 
-        if ($branchId) {
-            $this->authorizeBranchMode($user, $branchId);
-        } elseif (!in_array($user->role, ['admin', 'it_admin', 'zone_director'], true)) {
-            abort(403);
-        }
+        abort_unless(Access::canManageOrganization($user), 403);
 
-        ZoneConfig::where('organization_id', $user->organization_id)
+        ZoneConfig::where('organization_id', $user->tenantId())
             ->where(fn ($q) => $branchId ? $q->where('branch_id', $branchId) : $q->whereNull('branch_id'))
             ->delete();
 
         $saved = [];
         foreach ($validated['configs'] as $cfg) {
             $saved[] = ZoneConfig::create([
-                'organization_id' => $user->organization_id,
+                'organization_id' => $user->tenantId(),
                 'branch_id' => $branchId,
                 'key' => $cfg['key'],
                 'label' => $cfg['label'],
@@ -325,30 +313,10 @@ class SettingsController extends Controller
         return response()->json(['zones' => $saved]);
     }
 
-    private function authorizeBranchMode($user, string $branchId): void
+    /** Réglages de toute l'entreprise si aucune agence n'est précisée. */
+    private function authorizeQuestionnaire($user, ?string $branchId): void
     {
-        if (in_array($user->role, ['admin', 'it_admin'], true)) {
-            return;
-        }
-        $branch = Branch::findOrFail($branchId);
-        if ($branch->organization_id !== $user->organization_id) {
-            abort(403);
-        }
-        if ($user->role === 'zone_director') {
-            $userZoneId = $user->userRole?->zone_id;
-            if ($userZoneId === null || $branch->zone_id !== $userZoneId) {
-                abort(403);
-            }
-            return;
-        }
-        if ($user->role === 'branch_director') {
-            $assigned = $user->branches()->where('branches.id', $branchId)->exists();
-            if (!$assigned) {
-                abort(403);
-            }
-            return;
-        }
-        abort(403);
+        abort_unless($branchId ? Access::canEditBranch($user, $branchId) : Access::canEditOrgQuestionnaire($user), 403);
     }
 
     // ── Kiosk Config ──
@@ -358,8 +326,8 @@ class SettingsController extends Controller
         $user = $request->user();
         $branchId = $request->get('branch_id');
 
-        $config = KioskConfig::where('organization_id', $user->organization_id)
-            ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+        $config = KioskConfig::where('organization_id', $user->tenantId())
+            ->when($branchId, fn($q) => $q->where('branch_id', $branchId), fn($q) => $q->whereNull('branch_id'))
             ->first();
 
         return response()->json(['kiosk_config' => $config]);
@@ -368,7 +336,7 @@ class SettingsController extends Controller
     public function saveKioskConfig(Request $request)
     {
         $validated = $request->validate([
-            'branch_id' => 'nullable|string',
+            'branch_id' => ['nullable', 'string', TenantRule::exists('branches')],
             'welcome_message' => 'nullable|string|max:500',
             'start_button_text' => 'nullable|string|max:255',
             'inactivity_timeout' => 'nullable|integer|min:5|max:300',
@@ -389,11 +357,12 @@ class SettingsController extends Controller
         ]);
 
         $user = $request->user();
-        $validated['organization_id'] = $user->organization_id;
+        $this->authorizeQuestionnaire($user, $validated['branch_id'] ?? null);
+        $validated['organization_id'] = $user->tenantId();
 
         $config = KioskConfig::updateOrCreate(
             [
-                'organization_id' => $user->organization_id,
+                'organization_id' => $user->tenantId(),
                 'branch_id' => $validated['branch_id'] ?? null,
             ],
             $validated
@@ -414,10 +383,7 @@ class SettingsController extends Controller
 
     public function getKpiConfigs(Request $request)
     {
-        $user = $request->user();
-        $configs = KpiConfig::where('user_id', $user->id)
-            ->orWhere('organization_id', $user->organization_id)
-            ->get();
+        $configs = KpiConfig::where('organization_id', $request->user()->tenantId())->get();
 
         return response()->json(['kpi_configs' => $configs]);
     }
@@ -425,58 +391,39 @@ class SettingsController extends Controller
     public function saveKpiConfigs(Request $request)
     {
         $user = $request->user();
-        $saved = [];
 
-        // Support { thresholds: [...], branch_overrides: {...} } format from frontend
+        // Le front envoie { thresholds: [...], branch_overrides: { agence: [...] } }
         if ($request->has('thresholds')) {
-            foreach ($request->input('thresholds', []) as $t) {
-                $saved[] = KpiConfig::updateOrCreate(
-                    [
-                        'user_id' => $user->id,
-                        'config_key' => $t['config_key'],
-                        'branch_id' => $t['branch_id'] ?? null,
-                    ],
-                    [
-                        'organization_id' => $user->organization_id,
-                        'config_value' => $t['config_value'],
-                    ]
-                );
-            }
-            foreach ($request->input('branch_overrides', []) as $branchId => $configs) {
-                foreach ($configs as $config) {
-                    $saved[] = KpiConfig::updateOrCreate(
-                        [
-                            'user_id' => $user->id,
-                            'config_key' => $config['key'] ?? $config['config_key'] ?? '',
-                            'branch_id' => $branchId,
-                        ],
-                        [
-                            'organization_id' => $user->organization_id,
-                            'config_value' => $config,
-                        ]
-                    );
+            $configs = $request->input('thresholds') ?? [];
+            foreach ($request->input('branch_overrides') ?? [] as $branchId => $overrides) {
+                foreach ($overrides as $override) {
+                    $configs[] = [
+                        'config_key' => $override['key'] ?? $override['config_key'] ?? null,
+                        'config_value' => $override,
+                        'branch_id' => $branchId,
+                    ];
                 }
             }
-        } else {
-            $validated = $request->validate([
-                'configs' => 'required|array',
-                'configs.*.config_key' => 'required|string',
-                'configs.*.config_value' => 'required',
-                'configs.*.branch_id' => 'nullable|string',
-            ]);
-            foreach ($validated['configs'] as $config) {
-                $saved[] = KpiConfig::updateOrCreate(
-                    [
-                        'user_id' => $user->id,
-                        'config_key' => $config['config_key'],
-                        'branch_id' => $config['branch_id'] ?? null,
-                    ],
-                    [
-                        'organization_id' => $user->organization_id,
-                        'config_value' => $config['config_value'],
-                    ]
-                );
-            }
+            $request->merge(['configs' => $configs]);
+        }
+
+        $validated = $request->validate([
+            'configs' => 'present|array',
+            'configs.*.config_key' => 'required|string',
+            'configs.*.config_value' => 'required',
+            'configs.*.branch_id' => ['nullable', 'string', TenantRule::exists('branches')],
+        ]);
+
+        $saved = [];
+        foreach ($validated['configs'] as $config) {
+            $saved[] = KpiConfig::updateOrCreate(
+                [
+                    'organization_id' => $user->tenantId(),
+                    'config_key' => $config['config_key'],
+                    'branch_id' => $config['branch_id'] ?? null,
+                ],
+                ['user_id' => $user->id, 'config_value' => $config['config_value']]
+            );
         }
 
         return response()->json(['kpi_configs' => $saved]);
@@ -522,7 +469,7 @@ class SettingsController extends Controller
 
     public function getOrganization(Request $request)
     {
-        $org = $request->user()->organization;
+        $org = $request->user()->tenant();
 
         return response()->json(['organization' => $org]);
     }
@@ -539,7 +486,7 @@ class SettingsController extends Controller
             'kiosk_show_branch_name' => 'boolean',
         ]);
 
-        $org = $request->user()->organization;
+        $org = $request->user()->tenant();
         $org->update($validated);
 
         AuditLog::create([
@@ -563,7 +510,7 @@ class SettingsController extends Controller
         $path = $request->file('logo')->store('logos', 'public');
         $url = '/storage/' . $path;
 
-        $org = $request->user()->organization;
+        $org = $request->user()->tenant();
         $org->update(['logo_url' => $url]);
 
         return response()->json(['url' => $url]);
@@ -585,10 +532,7 @@ class SettingsController extends Controller
 
     public function getAuditLogs(Request $request)
     {
-        $logs = AuditLog::where('actor_id', $request->user()->id)
-            ->orWhereHas('actor', function ($q) use ($request) {
-                $q->where('organization_id', $request->user()->organization_id);
-            })
+        $logs = AuditLog::query()
             ->orderByDesc('created_at')
             ->limit($request->get('limit', 100))
             ->get();

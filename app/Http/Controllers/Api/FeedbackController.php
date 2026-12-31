@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\Access;
 use App\Models\Feedback;
 use App\Models\Branch;
 use App\Jobs\CheckKpiThresholds;
@@ -60,7 +61,7 @@ class FeedbackController extends Controller
             'wants_callback' => 'boolean',
         ]);
 
-        $branch = Branch::findOrFail($validated['branch_id']);
+        $branch = Branch::openToPublic()->findOrFail($validated['branch_id']);
         $validated['questionnaire_mode'] = $branch->effectiveQuestionnaireMode();
 
         $feedback = Feedback::create($validated);
@@ -77,6 +78,8 @@ class FeedbackController extends Controller
 
     public function show(Request $request, Feedback $feedback)
     {
+        Access::abortUnlessVisible($request->user(), $feedback->branch_id);
+
         $feedback->load('branch:id,name');
 
         return response()->json(['feedback' => $feedback]);
@@ -84,6 +87,8 @@ class FeedbackController extends Controller
 
     public function update(Request $request, Feedback $feedback)
     {
+        Access::abortUnlessVisible($request->user(), $feedback->branch_id);
+
         $validated = $request->validate([
             'customer_notified' => 'boolean',
             'wants_callback' => 'boolean',

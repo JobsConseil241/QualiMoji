@@ -2,14 +2,16 @@
 
 namespace App\Models;
 
+use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 class Alert extends Model
 {
-    use HasUuids;
+    use BelongsToTenant, HasUuids;
 
     protected $fillable = [
+        'is_demo',
         'branch_id',
         'branch_name',
         'type',
@@ -27,6 +29,7 @@ class Alert extends Model
     protected function casts(): array
     {
         return [
+            'is_demo' => 'boolean',
             'is_read' => 'boolean',
             'resolved_at' => 'datetime',
             'feedback_ids' => 'array',

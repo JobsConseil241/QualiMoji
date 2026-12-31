@@ -11,6 +11,10 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new \RuntimeException('Comptes à mot de passe connu : interdit en production.');
+        }
+
         $orgId = '00000000-0000-0000-0000-000000000001';
 
         $users = [

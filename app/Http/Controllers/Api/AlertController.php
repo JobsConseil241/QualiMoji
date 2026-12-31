@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\Access;
 use App\Models\Alert;
 use App\Models\AuditLog;
 use App\Traits\FiltersByUserBranches;
@@ -14,12 +15,8 @@ class AlertController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $branchIds = $this->getUserBranchIds($user);
 
-        $query = Alert::where(function ($q) use ($user, $branchIds) {
-            $q->where('organization_id', $user->organization_id)
-              ->orWhereIn('branch_id', $branchIds);
-        });
+        $query = $this->scopeAlerts(Alert::query(), $user);
 
         if ($request->has('status')) {
             $query->where('status', $request->get('status'));
@@ -41,11 +38,15 @@ class AlertController extends Controller
 
     public function show(Request $request, Alert $alert)
     {
+        Access::abortUnlessVisible($request->user(), $alert->branch_id);
+
         return response()->json(['alert' => $alert]);
     }
 
     public function markAsRead(Request $request, Alert $alert)
     {
+        Access::abortUnlessVisible($request->user(), $alert->branch_id);
+
         $alert->update(['is_read' => true]);
 
         return response()->json(['alert' => $alert]);
@@ -53,6 +54,8 @@ class AlertController extends Controller
 
     public function resolve(Request $request, Alert $alert)
     {
+        Access::abortUnlessVisible($request->user(), $alert->branch_id);
+
         $validated = $request->validate([
             'resolution_note' => 'nullable|string|max:1000',
         ]);
@@ -80,12 +83,8 @@ class AlertController extends Controller
     public function markAllAsRead(Request $request)
     {
         $user = $request->user();
-        $branchIds = $this->getUserBranchIds($user);
 
-        Alert::where(function ($q) use ($user, $branchIds) {
-            $q->where('organization_id', $user->organization_id)
-              ->orWhereIn('branch_id', $branchIds);
-        })->where('is_read', false)->update(['is_read' => true]);
+        $this->scopeAlerts(Alert::query(), $user)->where('is_read', false)->update(['is_read' => true]);
 
         return response()->json(['message' => 'All alerts marked as read']);
     }
@@ -93,12 +92,8 @@ class AlertController extends Controller
     public function stats(Request $request)
     {
         $user = $request->user();
-        $branchIds = $this->getUserBranchIds($user);
 
-        $query = Alert::where(function ($q) use ($user, $branchIds) {
-            $q->where('organization_id', $user->organization_id)
-              ->orWhereIn('branch_id', $branchIds);
-        });
+        $query = $this->scopeAlerts(Alert::query(), $user);
 
         return response()->json([
             'total' => (clone $query)->count(),

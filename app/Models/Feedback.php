@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Tenancy\CurrentTenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
@@ -9,9 +11,20 @@ class Feedback extends Model
 {
     use HasUuids;
 
+    protected static function booted(): void
+    {
+        // Un avis appartient à l'entreprise de son agence.
+        static::addGlobalScope('tenant', function (Builder $query) {
+            if (app(CurrentTenant::class)->id()) {
+                $query->whereIn($query->getModel()->qualifyColumn('branch_id'), Branch::query()->select('id'));
+            }
+        });
+    }
+
     protected $table = 'feedbacks';
 
     protected $fillable = [
+        'is_demo',
         'branch_id',
         'sentiment',
         'zone_area',
@@ -28,6 +41,7 @@ class Feedback extends Model
     protected function casts(): array
     {
         return [
+            'is_demo' => 'boolean',
             'follow_up_responses' => 'array',
             'customer_notified' => 'boolean',
             'wants_callback' => 'boolean',

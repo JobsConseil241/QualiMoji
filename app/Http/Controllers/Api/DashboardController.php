@@ -17,7 +17,6 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $orgId = $user->organization_id;
         $branchIds = $this->getUserBranchIds($user);
         $period = $request->get('period', '7d');
         $startDate = $this->getStartDate($period);
@@ -77,10 +76,7 @@ class DashboardController extends Controller
         }
 
         // Active alerts
-        $activeAlerts = Alert::where(function ($q) use ($orgId, $branchIds) {
-            $q->where('organization_id', $orgId)
-              ->orWhereIn('branch_id', $branchIds);
-        })->where('status', 'active')->count();
+        $activeAlerts = $this->scopeAlerts(Alert::query(), $user)->where('status', 'active')->count();
 
         return response()->json([
             'total_feedbacks' => $totalFeedbacks,

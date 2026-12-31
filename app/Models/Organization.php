@@ -4,13 +4,38 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Organization extends Model
 {
     use HasUuids;
 
+    /** Adresses réservées par l'application. */
+    public const RESERVED_SLUGS = ['admin', 'api', 'login', 'dashboard', 'settings', 'kiosk', 'c', 'storage'];
+
+    protected static function booted(): void
+    {
+        static::creating(fn (self $org) => $org->slug ??= self::uniqueSlug($org->name));
+    }
+
+    public static function uniqueSlug(string $name): string
+    {
+        $base = Str::slug($name) ?: 'client';
+        $slug = $base;
+        for ($i = 2; in_array($slug, self::RESERVED_SLUGS, true) || self::where('slug', $slug)->exists(); $i++) {
+            $slug = "$base-$i";
+        }
+
+        return $slug;
+    }
+
     protected $fillable = [
         'name',
+        'slug',
+        'is_active',
+        'template',
+        'branch_label_singular',
+        'branch_label_plural',
         'logo_url',
         'primary_color',
         'kiosk_logo_size',
@@ -23,6 +48,7 @@ class Organization extends Model
     protected function casts(): array
     {
         return [
+            'is_active' => 'boolean',
             'kiosk_show_org_name' => 'boolean',
             'kiosk_show_branch_name' => 'boolean',
         ];

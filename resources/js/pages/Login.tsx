@@ -151,36 +151,6 @@ export default function Login() {
                   Se connecter
                 </Button>
               </form>
-
-              {/* Demo accounts */}
-              <div className="mt-6 border-t border-border pt-4">
-                <p className="text-xs text-muted-foreground text-center mb-3 font-medium uppercase tracking-wide">Comptes de démonstration</p>
-                <div className="space-y-1.5">
-                  {[
-                    { label: 'Administrateur', desc: 'Accès complet', email: 'admin@qualimoji.com' },
-                    { label: 'Directeur Qualité', desc: 'Dashboard, rapports, KPIs', email: 'sophie.laurent@qualimoji.com' },
-                    { label: "Directeur d'Agence", desc: 'Marc Dubois', email: 'marc.dubois@qualimoji.com' },
-                    { label: "Directeur d'Agence", desc: 'Julie Moreau', email: 'julie.moreau@qualimoji.com' },
-                    { label: 'Admin IT', desc: 'Gestion technique', email: 'thomas.petit@qualimoji.com' },
-                  ].map((account) => (
-                    <button
-                      key={account.email}
-                      type="button"
-                      onClick={() => { setEmail(account.email); setPassword('password'); }}
-                      className="w-full flex items-center justify-between rounded-md border border-border/50 px-3 py-2 text-left text-xs hover:bg-accent/50 transition-colors group"
-                    >
-                      <div>
-                        <span className="font-medium text-foreground">{account.label}</span>
-                        <span className="text-muted-foreground ml-1.5">— {account.desc}</span>
-                      </div>
-                      <span className="text-muted-foreground group-hover:text-foreground transition-colors">{account.email}</span>
-                    </button>
-                  ))}
-                  <p className="text-[10px] text-muted-foreground text-center mt-2">
-                    Mot de passe : <code className="bg-muted px-1 py-0.5 rounded">password</code>
-                  </p>
-                </div>
-              </div>
             </>
           ) : (
             <form onSubmit={handleForgotPassword} className="space-y-4">

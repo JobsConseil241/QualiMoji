@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Tenancy\TenantRule;
 use App\Models\Zone;
 use App\Models\Branch;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ class ZoneController extends Controller
     {
         $user = $request->user();
 
-        $zones = Zone::where('organization_id', $user->organization_id)
+        $zones = Zone::where('organization_id', $user->tenantId())
             ->withCount(['branches', 'branches as active_branches_count' => function ($q) {
                 $q->where('is_active', true);
             }])
@@ -32,7 +33,7 @@ class ZoneController extends Controller
 
         $zone = Zone::create([
             ...$validated,
-            'organization_id' => $request->user()->organization_id,
+            'organization_id' => $request->user()->tenantId(),
         ]);
 
         return response()->json($zone, 201);
@@ -64,7 +65,7 @@ class ZoneController extends Controller
     {
         $validated = $request->validate([
             'branch_ids' => 'required|array',
-            'branch_ids.*' => 'uuid|exists:branches,id',
+            'branch_ids.*' => ['uuid', TenantRule::exists('branches')],
         ]);
 
         // Remove these branches from any other zone first
@@ -72,7 +73,7 @@ class ZoneController extends Controller
 
         // Assign to this zone
         Branch::whereIn('id', $validated['branch_ids'])
-            ->where('organization_id', $request->user()->organization_id)
+            ->where('organization_id', $request->user()->tenantId())
             ->update(['zone_id' => $zone->id]);
 
         return response()->json(['message' => 'Agences assignees a la zone']);

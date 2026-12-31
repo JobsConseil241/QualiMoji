@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -94,8 +95,42 @@ class User extends Authenticatable
         return $this->userRole?->role;
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->organization_id === null && $this->userRole?->role === 'super_admin';
+    }
+
+    /** Un superadmin entré dans l'espace d'un client y agit comme administrateur. */
+    public function effectiveRole(): ?string
+    {
+        if ($this->isSuperAdmin()) {
+            return app(CurrentTenant::class)->isEntered() ? 'admin' : 'super_admin';
+        }
+
+        return $this->userRole?->role;
+    }
+
     public function hasRole(string $role): bool
     {
-        return $this->userRole?->role === $role;
+        return $this->effectiveRole() === $role;
+    }
+
+    /** Entreprise dans laquelle l'utilisateur travaille. */
+    public function tenantId(): ?string
+    {
+        return $this->isSuperAdmin() ? app(CurrentTenant::class)->id() : $this->organization_id;
+    }
+
+    public function tenant(): ?Organization
+    {
+        return $this->isSuperAdmin() ? app(CurrentTenant::class)->organization() : $this->organization;
+    }
+
+    public function resolveRouteBinding($value, $field = null)
+    {
+        return $this->where($field ?? $this->getRouteKeyName(), $value)
+            ->where('organization_id', app(CurrentTenant::class)->id())
+            ->whereNotNull('organization_id')
+            ->first();
     }
 }
