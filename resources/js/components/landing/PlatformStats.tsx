@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { animate, useInView, useReducedMotion } from 'framer-motion';
 import SmileyFace from '@/components/kiosk/SmileyFace';
 import api from '@/lib/api';
+import ClientCarousel, { type Showcase } from './ClientCarousel';
 import type { Week } from './SatisfactionTrend';
 import { SENTIMENTS, type Sentiment } from './sectors';
 
@@ -15,6 +16,7 @@ interface Stats {
   satisfaction: number | null;
   sentiments: Record<Sentiment, number>;
   weeks: Week[];
+  showcase: Showcase[];
   includes_demo: boolean;
 }
 
@@ -56,8 +58,8 @@ export default function PlatformStats() {
   ];
 
   return (
-    <section aria-labelledby="chiffres" className="border-b border-border bg-card">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 lg:py-20">
+    <section aria-labelledby="chiffres" className="mx-auto w-full max-w-6xl px-3 pt-16 sm:px-5 lg:pt-24">
+      <div className="liquid-glass liquid-glass--light rounded-[2rem] p-6 sm:p-10 lg:p-14">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
           <div className="flex flex-col justify-between gap-10">
             <h2 id="chiffres" className="font-display font-bold tracking-tight">
@@ -99,6 +101,8 @@ export default function PlatformStats() {
             ))}
           </ul>
         </figure>
+
+        {data.showcase.length > 0 && <ClientCarousel clients={data.showcase} />}
 
         {data.includes_demo && <p className="mt-10 text-sm text-foreground/70">Ces chiffres comprennent des données de démonstration.</p>}
       </div>

@@ -14,6 +14,8 @@ export interface Sector {
   label: string;
   /** Fond de l'en-tête : montre que chaque espace prend la couleur de son entreprise. */
   color: string;
+  /** Teinte vive, pour la lumière derrière le verre. */
+  glow: string;
   place: string;
   question: string;
   positive: string[];
@@ -24,21 +26,21 @@ export interface Sector {
 
 export const SECTORS: Sector[] = [
   {
-    key: 'bank', label: 'Banque', color: '#12385F', place: 'Agence Centre',
+    key: 'bank', label: 'Banque', color: '#12385F', glow: '#3B8FE8', place: 'Agence Centre',
     question: "Comment s'est passée votre visite en agence ?",
     positive: ['Accueil', 'Rapidité', 'Conseil reçu'],
     negative: ["Temps d'attente", 'Accueil', 'Guichet automatique'],
     counts: [17, 14, 6, 3],
   },
   {
-    key: 'airport', label: 'Aéroport', color: '#0D4A3A', place: 'Terminal Arrivées',
+    key: 'airport', label: 'Aéroport', color: '#0D4A3A', glow: '#1FB889', place: 'Terminal Arrivées',
     question: "Comment s'est passé votre passage à l'aéroport ?",
     positive: ['Propreté', 'Orientation', 'Contrôles fluides'],
     negative: ['Attente aux bagages', 'Signalétique', 'Propreté'],
     counts: [15, 18, 5, 2],
   },
   {
-    key: 'health', label: 'Santé', color: '#5A2342', place: 'Service Consultations',
+    key: 'health', label: 'Santé', color: '#5A2342', glow: '#E0508F', place: 'Service Consultations',
     question: "Comment s'est passée votre consultation ?",
     positive: ['Écoute', 'Clarté des explications', 'Accueil'],
     negative: ["Temps d'attente", 'Prise de rendez-vous', 'Accueil'],

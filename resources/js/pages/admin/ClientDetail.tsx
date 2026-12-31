@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -127,6 +128,18 @@ export default function ClientDetail() {
                 {busy === 'demo' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Actualiser la démo
               </Button>
               {client.last_demo_feedback_at && <Button variant="ghost" disabled={busy !== null} onClick={() => setConfirm('clear')}>Effacer la démo</Button>}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display text-base">Page d'accueil publique</CardTitle>
+              <CardDescription>Montre le logo de ce client à tous les visiteurs. À activer avec son accord.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex items-center gap-3">
+              <Switch id="vitrine" checked={client.show_on_landing} disabled={busy !== null || !client.logo_url}
+                onCheckedChange={(show) => run('vitrine', () => updateClient(client.id, { show_on_landing: show }), show ? 'Logo affiché sur la page d\'accueil' : 'Logo retiré de la page d\'accueil')} />
+              <Label htmlFor="vitrine">{client.logo_url ? 'Afficher le logo dans le carrousel' : "Ajoutez d'abord un logo"}</Label>
             </CardContent>
           </Card>
 

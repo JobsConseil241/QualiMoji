@@ -69,6 +69,7 @@ class ClientController extends Controller
             $request->merge(['slug' => Str::slug((string) $request->input('slug'))]);
         }
         $rules = array_map(fn ($rule) => ['sometimes', ...(array) $rule], $this->identityRules($organization));
+        $rules['show_on_landing'] = ['sometimes', 'boolean'];
         $validated = $request->validate($rules, $this->messages());
 
         $organization->update($validated);
@@ -156,7 +157,7 @@ class ClientController extends Controller
         $feedbacks = Feedback::whereIn('branch_id', Branch::where('organization_id', $org->id)->select('id'));
 
         return [
-            ...$org->only(['id', 'name', 'slug', 'is_active', 'logo_url', 'primary_color', 'template', 'branch_label_singular', 'branch_label_plural', 'branches_count', 'users_count']),
+            ...$org->only(['id', 'name', 'slug', 'is_active', 'show_on_landing', 'logo_url', 'primary_color', 'template', 'branch_label_singular', 'branch_label_plural', 'branches_count', 'users_count']),
             'feedbacks_count' => (clone $feedbacks)->count(),
             'last_feedback_at' => (clone $feedbacks)->max('created_at'),
         ];

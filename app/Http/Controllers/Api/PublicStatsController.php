@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-/** Totaux de la page d'accueil : aucun nom de client, seulement des nombres, espaces actifs uniquement. */
+/** Totaux de la page d'accueil : des nombres, et les logos des seuls clients que le superadmin a choisi d'afficher. */
 class PublicStatsController extends Controller
 {
     private const WEEKS = 12;
@@ -31,6 +31,8 @@ class PublicStatsController extends Controller
 
         return [
             'clients' => DB::table('organizations')->where('is_active', true)->count(),
+            'showcase' => DB::table('organizations')->where('is_active', true)->where('show_on_landing', true)->whereNotNull('logo_url')
+                ->orderBy('name')->get(['name', 'logo_url']),
             'places' => $branches->count(),
             'reviews' => $total,
             'satisfaction' => $total ? (int) round($positive / $total * 100) : null,

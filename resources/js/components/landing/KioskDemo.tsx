@@ -37,8 +37,8 @@ export default function KioskDemo({ sector }: { sector: Sector }) {
   const alert = reviews.length >= 3 && reviews.slice(0, 3).every((r) => !isPositive(r.sentiment));
 
   return (
-    <div className="grid overflow-hidden rounded-2xl bg-card text-card-foreground shadow-2xl shadow-black/25 lg:grid-cols-[1.35fr_1fr]">
-      <section aria-label="Borne à essayer" className="flex min-h-[21rem] flex-col p-5 sm:p-8">
+    <div className="liquid-glass grid gap-2 rounded-[2rem] p-2 text-white lg:grid-cols-[1.35fr_1fr]">
+      <section aria-label="Borne à essayer" className="flex min-h-[21rem] flex-col rounded-[1.5rem] bg-card p-5 text-card-foreground sm:p-8">
         <p className="text-sm text-foreground/70">{sector.place}, borne du client</p>
         <div className="flex flex-1 flex-col justify-center py-5 text-center">
           <p ref={title} tabIndex={-1} className="text-balance font-display text-xl font-semibold outline-none sm:text-2xl">
@@ -78,8 +78,8 @@ export default function KioskDemo({ sector }: { sector: Sector }) {
         <p className="text-center text-sm text-foreground/70">Essayez : touchez un visage.</p>
       </section>
 
-      <section aria-label="Tableau de bord du responsable" className="flex flex-col border-t border-border bg-muted/60 p-5 sm:p-8 lg:border-l lg:border-t-0">
-        <p className="text-sm text-foreground/70">Écran du responsable</p>
+      <section aria-label="Tableau de bord du responsable" className="flex flex-col p-5 sm:p-8">
+        <p className="text-sm text-white/85">Écran du responsable</p>
         <p className="mt-4 flex items-baseline justify-between gap-4">
           <span className="font-display text-lg font-semibold">Clients satisfaits</span>
           <span className="font-display text-3xl font-bold tabular-nums">{satisfaction}%</span>
@@ -88,7 +88,7 @@ export default function KioskDemo({ sector }: { sector: Sector }) {
           {SENTIMENTS.map(({ key, label, color }, i) => (
             <li key={key} className="grid grid-cols-[6.5rem_1fr_1.5rem] items-center gap-3 text-sm">
               <span>{label}</span>
-              <span className="h-2.5 overflow-hidden rounded-full bg-border">
+              <span className="h-2.5 overflow-hidden rounded-full bg-white/20">
                 <span className="block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${(counts[i] / total) * 100}%`, backgroundColor: color }} />
               </span>
               <span className="text-right tabular-nums">{counts[i]}</span>
@@ -96,9 +96,9 @@ export default function KioskDemo({ sector }: { sector: Sector }) {
           ))}
         </ul>
 
-        <div aria-live="polite" className="mt-6 min-h-[5.5rem] border-t border-border pt-4 text-sm">
+        <div aria-live="polite" className="mt-6 min-h-[5.5rem] border-t border-white/25 pt-4 text-sm">
           {alert ? (
-            <p className="flex gap-3 font-medium text-destructive">
+            <p className="flex gap-3 rounded-xl bg-white p-3 font-medium text-red-700">
               <BellRing className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               Trois avis négatifs de suite : le responsable reçoit une alerte.
             </p>
@@ -108,10 +108,10 @@ export default function KioskDemo({ sector }: { sector: Sector }) {
               <span><strong className="font-semibold">{reviews[0].reason}</strong><br />Avis reçu à l'instant</span>
             </p>
           ) : (
-            <p className="text-foreground/70">Votre avis apparaîtra ici dès que vous l'aurez donné.</p>
+            <p className="text-white/85">Votre avis apparaîtra ici dès que vous l'aurez donné.</p>
           )}
         </div>
-        <p className="mt-auto pt-4 text-xs text-foreground/70">Chiffres fictifs. Votre essai n'est pas enregistré.</p>
+        <p className="mt-auto pt-4 text-xs text-white/85">Chiffres fictifs. Votre essai n'est pas enregistré.</p>
       </section>
     </div>
   );

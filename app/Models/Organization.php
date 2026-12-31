@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class Organization extends Model
@@ -15,6 +16,8 @@ class Organization extends Model
 
     protected static function booted(): void
     {
+        // La page d'accueil suit tout de suite un client ajouté, modifié ou suspendu.
+        static::saved(fn () => Cache::forget('public-stats'));
         static::creating(fn (self $org) => $org->slug ??= self::uniqueSlug($org->name));
     }
 
@@ -43,12 +46,14 @@ class Organization extends Model
         'kiosk_show_org_name',
         'kiosk_show_branch_name',
         'questionnaire_mode',
+        'show_on_landing',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'show_on_landing' => 'boolean',
             'kiosk_show_org_name' => 'boolean',
             'kiosk_show_branch_name' => 'boolean',
         ];

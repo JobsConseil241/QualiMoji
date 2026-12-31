@@ -5,6 +5,7 @@ export interface Client {
   name: string;
   slug: string;
   is_active: boolean;
+  show_on_landing: boolean;
   logo_url: string | null;
   primary_color: string;
   template: string | null;

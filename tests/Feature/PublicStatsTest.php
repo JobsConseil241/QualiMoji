@@ -33,7 +33,7 @@ class PublicStatsTest extends TestCase
         $this->client('A', ['very_happy', 'happy', 'unhappy'], false);
         $this->client('B', ['very_unhappy'], false);
         $this->client('Suspendu', ['very_happy'], true, false);
-        $expected = ['clients' => 2, 'places' => 2, 'reviews' => 4, 'satisfaction' => 50, 'includes_demo' => false,
+        $expected = ['clients' => 2, 'places' => 2, 'reviews' => 4, 'satisfaction' => 50, 'includes_demo' => false, 'showcase' => [],
             'sentiments' => ['very_happy' => 1, 'happy' => 1, 'unhappy' => 1, 'very_unhappy' => 1],
             'weeks' => [['start' => now()->subDays(6)->toDateString(), 'reviews' => 4, 'satisfaction' => 50]]];
         $this->getJson('/api/stats')->assertExactJson($expected);
@@ -51,6 +51,22 @@ class PublicStatsTest extends TestCase
         $weeks = $this->getJson('/api/stats')->assertJsonPath('reviews', 4)->json('weeks');
         $this->assertSame([1, 2], array_column($weeks, 'reviews'));
         $this->assertSame(now()->subDays(13)->toDateString(), $weeks[0]['start']);
+    }
+
+    public function test_a_logo_is_public_only_once_the_superadmin_chooses_it(): void
+    {
+        $org = $this->makeOrg('BGFI');
+        $org->update(['logo_url' => '/images/x.png']);
+        $this->getJson('/api/stats')->assertJsonPath('showcase', []);
+
+        $this->withHeader('Origin', 'http://localhost');
+        $this->actAs($this->makeUser($org, 'admin'))->putJson("/api/admin/clients/{$org->id}", ['show_on_landing' => true])->assertForbidden();
+        $this->actAs($this->makeUser(null, 'super_admin'))->putJson("/api/admin/clients/{$org->id}", ['show_on_landing' => true])
+            ->assertOk()->assertJsonPath('client.show_on_landing', true);
+        $this->getJson('/api/stats')->assertJsonPath('showcase', [['name' => 'BGFI', 'logo_url' => '/images/x.png']]);
+
+        $org->fresh()->update(['is_active' => false]);
+        $this->getJson('/api/stats')->assertJsonPath('showcase', []);
     }
 
     public function test_demo_reviews_are_declared(): void
